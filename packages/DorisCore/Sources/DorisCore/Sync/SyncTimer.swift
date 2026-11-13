@@ -23,7 +23,7 @@ import WidgetKit
 /// minutes ago" label stays anchored to the last verified-good sync.
 ///
 /// Also purges the trash on each poke: notes trashed (`deletedAt` set, last
-/// touched more than 24 hours ago) are hard-deleted. Archived notes are never
+/// touched more than `trashRetention` ago) are hard-deleted. Archived notes are never
 /// purged — see `purgeTombstones`.
 public actor SyncTimer {
     private let container: ModelContainer
@@ -250,8 +250,11 @@ public actor SyncTimer {
         NoteImageStore.purgeOrphans(context: context, now: now)
     }
 
+    /// How long a trashed note stays restorable before the purge.
+    public static let trashRetention: TimeInterval = 30 * 24 * 60 * 60
+
     /// Hard-deletes notes that were put in the trash (`deletedAt` set) more
-    /// than 24 hours ago — long enough that every active device has pulled
+    /// than `trashRetention` ago — long enough that every active device has pulled
     /// the soft-delete on a sync cycle and won't resurrect the record via a
     /// CloudKit mirror race.
     ///
@@ -267,7 +270,7 @@ public actor SyncTimer {
         // Never purge by the new trash rule before notes the old trash bug
         // brought back are sorted out (normally done at launch already).
         TrashRepair.runOnce(context: context)
-        let trashCutoff = now.addingTimeInterval(-24 * 60 * 60)
+        let trashCutoff = now.addingTimeInterval(-trashRetention)
         let stale = (try? context.fetch(FetchDescriptor<Note>(
             predicate: #Predicate<Note> { $0.deletedAt != nil && $0.updatedAt < trashCutoff }
         ))) ?? []

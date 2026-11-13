@@ -6,6 +6,16 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
+## Unreleased
+
+### Changed
+
+- **The trash keeps tasks for 30 days**, not 24 hours
+  (`SyncTimer.trashRetention`). 24 hours was a sync-safety minimum from
+  when the trash flag didn't sync; with the trash in `deletedAt` a longer
+  window is safe. 「清空回收站」 and 「彻底删除」 still delete right away,
+  and archived tasks are still kept for good.
+
 ## 1.14.5 — 2026-11-13
 
 macOS and iOS together, both 1.14.5 (Mac 51, iOS 52) — the iPhone's first

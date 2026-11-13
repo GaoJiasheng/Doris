@@ -105,8 +105,8 @@ public final class Note {
     }
 
     /// Archive: take the note off the active lists and keep it, indefinitely.
-    /// Stamps updatedAt so the flag syncs. Not a delete — for that set
-    /// `deleted = true` (the trash, purged by SyncTimer after 24 hours).
+    /// Stamps updatedAt so the flag syncs. Not a delete — for that, move
+    /// it to the trash (`deletedAt`; SyncTimer purges it after 30 days).
     public func archive() {
         archived = true
         touch()

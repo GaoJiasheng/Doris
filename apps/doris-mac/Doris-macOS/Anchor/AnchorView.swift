@@ -988,7 +988,8 @@ private struct AnchorNotesView: View {
     /// + 60 s purge gives the deleted=true flag time to propagate to
     /// every device first.
     private func emptyTrash() {
-        let purgeMarker = Date().addingTimeInterval(-31 * 24 * 60 * 60)
+        // Past the retention window, so the next purge takes them.
+        let purgeMarker = Date().addingTimeInterval(-(SyncTimer.trashRetention + 24 * 60 * 60))
         for n in notes where n.isTrashed {
             n.deletedAt = purgeMarker
             n.updatedAt = purgeMarker

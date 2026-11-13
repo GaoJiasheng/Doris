@@ -523,7 +523,7 @@ private struct MacRecentlyDeletedTab: View {
                         // + touch is a regular CloudKit update — every
                         // device sees "this is now in trash" with a
                         // monotonic updatedAt. `SyncTimer.purgeTombstones`
-                        // hard-deletes them 24 hours later, once every
+                        // hard-deletes them 30 days later, once every
                         // device has caught up.
                         let now = Date()
                         for n in archived {

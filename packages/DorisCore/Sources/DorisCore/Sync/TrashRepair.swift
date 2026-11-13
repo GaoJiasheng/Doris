@@ -14,7 +14,7 @@ import SwiftData
 /// - Edited after it was trashed: you kept using it. It stays, and
 ///   `deletedAt` is cleared.
 /// - Untouched since: it goes back to the trash, stamped now, so it gets a
-///   fresh 24 hours there before the purge.
+///   fresh 30 days there before the purge.
 public enum TrashRepair {
     static let doneKey = "doris.trashRepair.v1"
 

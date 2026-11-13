@@ -859,7 +859,8 @@ private struct MainNotesList: View {
         // devices have surely seen the deleted=true flag, so the hard
         // delete is safe. User loses "instant emptiness" but gains
         // "actually deleted, doesn't come back".
-        let purgeMarker = Date().addingTimeInterval(-31 * 24 * 60 * 60)
+        // Past the retention window, so the next purge takes them.
+        let purgeMarker = Date().addingTimeInterval(-(SyncTimer.trashRetention + 24 * 60 * 60))
         for n in notes where n.isTrashed {
             n.deletedAt = purgeMarker
             n.updatedAt = purgeMarker
@@ -999,8 +1000,8 @@ private struct MainNotesList: View {
             return L("Tasks you archive show up here. Use the box icon on a row, or the bulk button on the Active list.",
                      "归档的任务会出现在这里。点行尾的箱子图标，或在「未归档」列表里用批量按钮。")
         case .trash:
-            return L("Deleted tasks stay here for 24 hours — restore them before then.",
-                     "删除的任务会在这里保留 24 小时，期间随时可以恢复。")
+            return L("Deleted tasks stay here for 30 days — restore them before then.",
+                     "删除的任务会在这里保留 30 天，期间随时可以恢复。")
         }
     }
 }

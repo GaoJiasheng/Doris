@@ -29,7 +29,7 @@
 
 - **中文标点用全角**：，。？：；（）「」。路径、命令、代码（`~/.claude.json`、`sudo mkdir -p`）保持原样。
 - **中文里的引用**用「」，不用英文引号。
-- **说清楚真实行为**。回收站里的任务 24 小时后自动清除，不要写「清空之前都能恢复」；编辑器里的按钮是归档，不要写「删除」或「无法撤销」。
+- **说清楚真实行为**。回收站里的任务 30 天后自动清除，不要写「清空之前都能恢复」；编辑器里的按钮是归档，不要写「删除」或「无法撤销」。
 - **Mac 上写「点击」，iOS 上写「点」/ Tap**。共用组件只出现在一个平台时，按那个平台写。
 - **英文**：按钮和菜单项保持各处一致，同一个动作只用一种说法；说明文字用完整句子。
 - 不对用户讲实现细节（CloudKit、record、刷写），讲用户能感知到的结果。
@@ -453,7 +453,7 @@
 | Trash is empty | 回收站为空 |
 | Click "+ Add task" below to start. | 点击下方「+ 添加任务」开始。 |
 | Tasks you archive show up here. Use the box icon on a row, or the bulk button on the Active list. | 归档的任务会出现在这里。点行尾的箱子图标，或在「未归档」列表里用批量按钮。 |
-| Deleted tasks stay here for 24 hours — restore them before then. | 删除的任务会在这里保留 24 小时，期间随时可以恢复。 |
+| Deleted tasks stay here for 30 days — restore them before then. | 删除的任务会在这里保留 30 天，期间随时可以恢复。 |
 
 ### `SettingsView.swift`
 

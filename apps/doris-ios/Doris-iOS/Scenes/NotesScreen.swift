@@ -598,7 +598,7 @@ private struct ArchivedNotesSheet: View {
                                     // CloudKit mirror doesn't resurrect
                                     // the row from another device's local
                                     // copy. SyncTimer.purgeTombstones
-                                    // hard-deletes 24h after deletedAt.
+                                    // hard-deletes 30 days after deletedAt.
                                     let now = Date()
                                     note.deleted = true
                                     note.deletedAt = now
