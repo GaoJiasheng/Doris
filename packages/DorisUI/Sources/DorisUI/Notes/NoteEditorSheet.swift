@@ -187,16 +187,13 @@ public struct NoteEditorSheet: View {
             .foregroundStyle(.primary)
             .lineLimit(2)
 
-            // Attribute row — Pin · Checklist · Due · Done. The Due chip
-            // is the same component the Mac InlineNoteEditor uses, so a
-            // user can schedule from either editor with the same UX.
+            // Attribute row — Pin · Long-term · Checklist · Due · Done.
+            // The kind chips and the Due chip are the same components the
+            // Mac InlineNoteEditor uses, so a user can set them from either
+            // editor with the same UX.
             HStack(spacing: 10) {
-                Toggle(isOn: $note.pinned) {
-                    Label(L("Pinned", "置顶"), systemImage: "pin.fill")
-                        .font(.caption)
-                }
-                .toggleStyle(.button)
-                .tint(CyberPalette.neonPink)
+                TodoGroupChip(note: note, group: .pinned)
+                TodoGroupChip(note: note, group: .longTerm)
 
                 Toggle(isOn: $note.isChecklist) {
                     Label(L("Checklist", "清单"), systemImage: "checklist")

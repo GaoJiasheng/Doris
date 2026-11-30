@@ -475,6 +475,9 @@ private struct MainNotesList: View {
     @State private var lastNoteAddedAt: Date = .distantPast
     @State private var filter: TodoFilter = .active
     @State private var confirmingEmptyTrash = false
+    /// Folded sections of the Active list (置顶 / 长期 / 日常). Same key as
+    /// the notch popup's list, so folding one folds both.
+    @AppStorage("doris.todo.collapsedGroups") private var collapsedRaw = ""
 
     // MARK: Two columns
     //
@@ -503,7 +506,8 @@ private struct MainNotesList: View {
 
     /// Three-partition filter: trash > archived > active. Each row sits
     /// in exactly one. Sort key flips by view: trash by deletedAt,
-    /// archived by archivedAt, active by pin/done/createdAt.
+    /// archived by archivedAt, active by section/done/order (see
+    /// `TodoListLayout.sorted`).
     private var sortedNotes: [Note] {
         let filtered = notes.filter { n in
             switch filter {
@@ -518,30 +522,49 @@ private struct MainNotesList: View {
         case .archived:
             return filtered.sorted { ($0.archivedAt ?? .distantPast) > ($1.archivedAt ?? .distantPast) }
         case .active:
-            return filtered.sorted { lhs, rhs in
-                if lhs.pinned != rhs.pinned { return lhs.pinned && !rhs.pinned }
-                if lhs.done != rhs.done     { return !lhs.done && rhs.done }
-                if lhs.order != rhs.order   { return lhs.order < rhs.order }
-                return lhs.createdAt < rhs.createdAt
-            }
+            return TodoListLayout.sorted(filtered)
         }
     }
 
-    /// Reorder: place `draggedID` right before `targetID`. Renumbers
-    /// every visible row's `order` field — bulletproof against the
-    /// "averaging two equal orders" collision when most rows still
-    /// have legacy order = 0.
+    /// The Active list's sections. Archived and Trash stay one flat list.
+    private var sections: [TodoSection] {
+        filter == .active ? TodoListLayout.sections(of: sortedNotes) : []
+    }
+    private var collapsed: Set<TodoGroup> { TodoGroup.decodeSet(collapsedRaw) }
+    private func setCollapsed(_ group: TodoGroup, _ folded: Bool) {
+        var set = collapsed
+        if folded { set.insert(group) } else { set.remove(group) }
+        collapsedRaw = TodoGroup.encodeSet(set)
+    }
+
+    /// The rows on screen, top to bottom — what ↑/↓ and backspace-merge
+    /// walk, so they never land in a folded section.
+    private var visibleNotes: [Note] {
+        filter == .active
+            ? TodoListLayout.visibleRows(sections, collapsed: collapsed)
+            : sortedNotes
+    }
+
+    /// Reorder: place `draggedID` right before `targetID`, in the target's
+    /// section. Only the Active list is manually ordered — Archived and
+    /// Trash sort by date, so a drop there never moved anything.
     private func moveDraggedBefore(_ targetID: UUID, dragged draggedID: UUID) {
-        let visible = sortedNotes
-        guard visible.contains(where: { $0.id == targetID }),
-              let dragged = visible.first(where: { $0.id == draggedID }) else { return }
-        var reordered = visible.filter { $0.id != draggedID }
-        let insertIdx = reordered.firstIndex(where: { $0.id == targetID }) ?? 0
-        reordered.insert(dragged, at: insertIdx)
-        for (i, n) in reordered.enumerated() {
-            n.order = Double(i)
-        }
+        guard filter == .active else { return }
+        let all = sortedNotes
+        guard let target = all.first(where: { $0.id == targetID }),
+              let dragged = all.first(where: { $0.id == draggedID }),
+              TodoListLayout.move(dragged, before: target, in: all) else { return }
         dragged.updatedAt = Date()
+        try? ctx.save()
+    }
+
+    /// Drop on a section header: the task joins that section, first in it.
+    private func moveDragged(_ draggedID: UUID, toTopOf group: TodoGroup) {
+        let all = sortedNotes
+        guard let dragged = all.first(where: { $0.id == draggedID }),
+              TodoListLayout.move(dragged, toTopOf: group, in: all) else { return }
+        dragged.updatedAt = Date()
+        setCollapsed(group, false)
         try? ctx.save()
     }
 
@@ -597,7 +620,7 @@ private struct MainNotesList: View {
         if let selectedID, let n = notes.first(where: { $0.id == selectedID }), !n.isTrashed { return n }
         if let last = UUID(uuidString: lastOpenedID),
            let n = notes.first(where: { $0.id == last }), !n.isTrashed { return n }
-        return sortedNotes.first
+        return visibleNotes.first
     }
 
     /// Plain SwiftUI columns, not `HSplitView`: an AppKit split view under
@@ -672,29 +695,26 @@ private struct MainNotesList: View {
                 VStack(spacing: 0) {
                     if sortedNotes.isEmpty {
                         emptyState.padding(.top, 60)
-                    } else {
-                        ForEach(sortedNotes) { n in
-                            TodoRow(
-                                note: n,
-                                focused: $focusedNoteID,
-                                onSubmit: { addNoteAfter(n) },
-                                onExpand: {
-                                    if wide { select(n) } else { editing = n; lastOpenedID = n.id.uuidString }
+                    } else if TodoListLayout.showsHeaders(sections) {
+                        let folded = collapsed
+                        ForEach(Array(sections.enumerated()), id: \.element.id) { i, section in
+                            TodoSectionHeader(
+                                group: section.group,
+                                openCount: section.openCount,
+                                collapsed: folded.contains(section.group),
+                                onToggle: {
+                                    setCollapsed(section.group, !folded.contains(section.group))
                                 },
-                                onDeleteEmpty: { deleteEmptyAndFocusPrev(n) },
-                                onDropBefore: { dragged in
-                                    moveDraggedBefore(n.id, dragged: dragged)
-                                },
-                                onMoveUp: { focusAdjacentNote(of: n, direction: -1) },
-                                onMoveDown: { focusAdjacentNote(of: n, direction: +1) }
+                                onDropNote: { moveDragged($0, toTopOf: section.group) }
                             )
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(wide && rightNote?.id == n.id
-                                          ? CyberPalette.neonCyan.opacity(0.10) : Color.clear)
-                                    .padding(.horizontal, -6)
-                            )
+                            .padding(.top, i == 0 ? 0 : 10)
+                            .padding(.bottom, 2)
+                            if !folded.contains(section.group) {
+                                ForEach(section.notes) { n in row(n) }
+                            }
                         }
+                    } else {
+                        ForEach(sortedNotes) { n in row(n) }
                     }
                     if filter == .active {
                         addQuickButton.padding(.top, 12)
@@ -714,6 +734,29 @@ private struct MainNotesList: View {
             pendingFocusNoteID = nil
             focusedNoteID = target
         }
+    }
+
+    private func row(_ n: Note) -> some View {
+        TodoRow(
+            note: n,
+            focused: $focusedNoteID,
+            onSubmit: { addNoteAfter(n) },
+            onExpand: {
+                if wide { select(n) } else { editing = n; lastOpenedID = n.id.uuidString }
+            },
+            onDeleteEmpty: { deleteEmptyAndFocusPrev(n) },
+            onDropBefore: { dragged in
+                moveDraggedBefore(n.id, dragged: dragged)
+            },
+            onMoveUp: { focusAdjacentNote(of: n, direction: -1) },
+            onMoveDown: { focusAdjacentNote(of: n, direction: +1) }
+        )
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(wide && rightNote?.id == n.id
+                      ? CyberPalette.neonCyan.opacity(0.10) : Color.clear)
+                .padding(.horizontal, -6)
+        )
     }
 
     private var filterBar: some View {
@@ -895,11 +938,10 @@ private struct MainNotesList: View {
     }
 
     /// Insert an empty TODO at the right position:
-    ///   - `previous` non-nil → right AFTER `previous` (Enter on a row).
-    ///     `createdAt` is bumped 1ms past the previous row so the
-    ///     `createdAt ASC` sort lands the new row in the next slot.
-    ///   - `previous` nil → at the very BOTTOM of the list (button click).
-    ///     `createdAt` jumps past every existing row.
+    ///   - `previous` non-nil → right AFTER `previous` (Enter on a row),
+    ///     in the same section (置顶 / 长期 / 日常).
+    ///   - `previous` nil → at the very BOTTOM of the list (button click),
+    ///     as a 日常 task.
     private func addNoteAfter(_ previous: Note?) {
         // Debounce: ignore rapid successive calls within 300ms. The AppKit
         // field editor can fire insertNewline AND then the newly-focused row
@@ -911,21 +953,17 @@ private struct MainNotesList: View {
 
         let n = Note(title: "")
         // Position the new row by `order` so it lands directly BELOW
-        // `previous` (or at the end when added from the + button). The
-        // active sort is pinned > done > order > createdAt; once any row
-        // has a non-zero `order` (after a drag) a fresh note left at
-        // order 0 would jump to the top. Renumber the visible sequence —
-        // same approach as drag-reorder — so the insert point is exact.
-        // Pinned rows keep their relative order (they're already at the
-        // front of the sequence), so the Today pinned grid isn't disturbed.
-        var seq = sortedNotes
-        if let previous, let pIdx = seq.firstIndex(where: { $0.id == previous.id }) {
-            seq.insert(n, at: pIdx + 1)
-        } else {
-            seq.append(n)
-        }
+        // `previous` (or at the end when added from the + button). Once
+        // any row has a non-zero `order` (after a drag) a fresh note left
+        // at order 0 would jump to the top of its section, so the visible
+        // sequence is renumbered — same approach as drag-reorder. Pinned
+        // rows keep their relative order, so the Today pinned grid isn't
+        // disturbed.
+        TodoListLayout.insert(n, after: previous, in: sortedNotes)
         ctx.insert(n)
-        for (i, note) in seq.enumerated() { note.order = Double(i) }
+        // A folded section would hide the new row, and it couldn't take
+        // the caret.
+        setCollapsed(n.todoGroup, false)
         try? ctx.save()
         // Don't focus here — the row isn't in `sortedNotes` yet (async
         // @Query refresh). `.onChange(of: sortedNotes)` lands the cursor
@@ -938,7 +976,7 @@ private struct MainNotesList: View {
     /// the END of the previous row. No-op on the first row (nothing to
     /// merge into). Mirrors the checklist editor's backspace-merge.
     private func focusAdjacentNote(of n: Note, direction: Int) {
-        let rows = sortedNotes
+        let rows = visibleNotes
         guard let idx = rows.firstIndex(where: { $0.id == n.id }) else { return }
         let next = idx + direction
         guard rows.indices.contains(next) else { return }
@@ -950,7 +988,7 @@ private struct MainNotesList: View {
     }
 
     private func deleteEmptyAndFocusPrev(_ n: Note) {
-        let rows = sortedNotes
+        let rows = visibleNotes
         guard let idx = rows.firstIndex(where: { $0.id == n.id }), idx > 0 else { return }
         let prev = rows[idx - 1]
         ctx.delete(n)

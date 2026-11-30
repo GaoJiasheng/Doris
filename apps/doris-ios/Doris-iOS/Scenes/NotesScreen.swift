@@ -4,13 +4,14 @@ import DorisCore
 import DorisUI
 
 /// iOS Notes screen — mirrors Mac's MainNotesList flow:
-///   · `@Query` of non-archived Notes sorted pinned-first then by `updatedAt desc`
+///   · `@Query` of non-archived Notes in the Mac's sections and order
+///     (置顶 → 长期 → 日常, see `TodoListLayout`), with foldable headers
 ///   · CyberCard rows with icon + title + body excerpt + relative time
 ///   · Tap → push `NoteDetailScreen` (NavigationLink)
-///   · "+" creates and pushes immediately
-///   · Swipe-to-delete (trailing) → soft-archive
-///   · Leading swipe → toggle pin
-///   · Long-press contextMenu → Pin/Unpin · Archive · Set Due Date
+///   · "+" creates a 日常 task at the end and pushes it immediately
+///   · Trailing swipe → toggle done
+///   · Leading swipe → 置顶 / 长期
+///   · Long-press contextMenu → 置顶 · 长期 · Done · Due date · Focus · Archive
 ///   · Pull-to-refresh → `AppCommands.syncNow`
 ///   · `.searchable` filters on title + body
 ///   · Sync pill (top) turns red on error; calendar button pushes TodayScreen
@@ -28,13 +29,21 @@ struct NotesScreen: View {
     )
     private var notes: [Note]
 
-    /// Pin-first ordering: SwiftData's @Query can't sort by Bool keyPaths,
-    /// so we sort client-side (pinned notes first, then by updatedAt desc).
-    private var sortedNotes: [Note] {
-        notes.sorted { a, b in
-            if a.pinned != b.pinned { return a.pinned }
-            return a.updatedAt > b.updatedAt
-        }
+    /// The Mac's Active-list order (section, open before done, manual
+    /// `order`), so both devices show the same list. Client-side because
+    /// SwiftData's @Query can't sort by Bool keyPaths.
+    private var sortedNotes: [Note] { TodoListLayout.sorted(notes) }
+
+    private var sections: [TodoSection] { TodoListLayout.sections(of: sortedNotes) }
+
+    /// Folded sections — same key and encoding as the Mac lists. Stored per
+    /// device, so folding on the iPhone doesn't fold the Mac.
+    @AppStorage("doris.todo.collapsedGroups") private var collapsedRaw = ""
+    private var collapsed: Set<TodoGroup> { TodoGroup.decodeSet(collapsedRaw) }
+    private func setCollapsed(_ group: TodoGroup, _ folded: Bool) {
+        var set = collapsed
+        if folded { set.insert(group) } else { set.remove(group) }
+        collapsedRaw = TodoGroup.encodeSet(set)
     }
 
     @State private var path = NavigationPath()
@@ -70,7 +79,19 @@ struct NotesScreen: View {
                         .padding(.vertical, 80)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                } else if searchText.isEmpty && TodoListLayout.showsHeaders(sections) {
+                    let folded = collapsed
+                    ForEach(sections) { section in
+                        sectionHeader(section, folded: folded.contains(section.group))
+                        if !folded.contains(section.group) {
+                            ForEach(section.notes) { n in
+                                noteListRow(for: n)
+                            }
+                        }
+                    }
                 } else {
+                    // Search results are one flat list: a folded section
+                    // must not hide a match.
                     ForEach(filteredNotes) { n in
                         noteListRow(for: n)
                     }
@@ -124,8 +145,13 @@ struct NotesScreen: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        // Like the Mac's add button: a 日常 task at the end
+                        // of the list, and its section unfolded so it's
+                        // there when the user comes back from the editor.
                         let n = Note(title: "")
+                        TodoListLayout.insert(n, after: nil, in: sortedNotes)
                         ctx.insert(n)
+                        setCollapsed(.daily, false)
                         try? ctx.save()
                         path.append(n.id)
                     } label: {
@@ -208,6 +234,24 @@ struct NotesScreen: View {
         try? await Task.sleep(nanoseconds: 600_000_000)
     }
 
+    // MARK: - Section header
+
+    private func sectionHeader(_ section: TodoSection, folded: Bool) -> some View {
+        TodoSectionHeader(
+            group: section.group,
+            openCount: section.openCount,
+            collapsed: folded,
+            onToggle: {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    setCollapsed(section.group, !folded)
+                }
+            }
+        )
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
+    }
+
     // MARK: - List row (extracted so the body's type-checker doesn't
     //              choke on the nested ForEach + swipe + contextMenu)
 
@@ -236,29 +280,21 @@ struct NotesScreen: View {
             }
             .tint(CyberPalette.doneAccent)
         }
+        // Leading (right-swipe) → 置顶 / 长期, the same pair and rule as
+        // the Mac's context menu. A full swipe takes the outer one, 置顶.
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button {
-                n.pinned.toggle()
-                n.touch()
-                try? ctx.save()
-            } label: {
-                Label(
-                    n.pinned ? L("Unpin", "取消置顶") : L("Pin", "置顶"),
-                    systemImage: n.pinned ? "pin.slash" : "pin"
-                )
+            ForEach([TodoGroup.pinned, .longTerm], id: \.self) { group in
+                Button { toggleGroup(group, of: n) } label: {
+                    Label(group.actionTitle(for: n), systemImage: group.actionSymbol(for: n))
+                }
+                .tint(group.tint)
             }
-            .tint(CyberPalette.neonPink)
         }
         .contextMenu {
-            Button {
-                n.pinned.toggle()
-                n.touch()
-                try? ctx.save()
-            } label: {
-                Label(
-                    n.pinned ? L("Unpin", "取消置顶") : L("Pin", "置顶"),
-                    systemImage: n.pinned ? "pin.slash" : "pin.fill"
-                )
+            ForEach([TodoGroup.pinned, .longTerm], id: \.self) { group in
+                Button { toggleGroup(group, of: n) } label: {
+                    Label(group.actionTitle(for: n), systemImage: group.actionSymbol(for: n))
+                }
             }
             Button {
                 n.done.toggle()
@@ -304,6 +340,17 @@ struct NotesScreen: View {
                 Label(L("Archive", "归档"), systemImage: "archivebox")
             }
         }
+    }
+
+    /// 置顶 / 长期 from a swipe or the menu. The task keeps its `order`, so
+    /// it lands among its new section's rows by where it already stood;
+    /// that section is unfolded, as on the Mac when a row is dropped on a
+    /// header, so the task doesn't vanish under a folded one.
+    private func toggleGroup(_ group: TodoGroup, of n: Note) {
+        n.toggleTodoGroup(group)
+        n.touch()
+        setCollapsed(n.todoGroup, false)
+        try? ctx.save()
     }
 
     // MARK: - Quick due-date sheet (from contextMenu)
@@ -671,10 +718,13 @@ private struct NoteRow: View {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        if note.pinned {
-                            Image(systemName: "pin.fill")
+                        // The task's kind, drawn like the Mac row's leading
+                        // icon: pink pin for 置顶, violet infinity for 长期.
+                        let group = note.todoGroup
+                        if group != .daily {
+                            Image(systemName: group.symbol)
                                 .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(CyberPalette.neonCyan)
+                                .foregroundStyle(group.tint)
                         }
                         Text(note.title.isEmpty ? L("Untitled", "无标题") : note.title)
                             .font(.subheadline.weight(.semibold))

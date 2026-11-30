@@ -13,7 +13,7 @@ import DorisUI
 /// CloudKit sync disambiguation.
 ///
 /// Features in this editor:
-///   · Title + Pinned/Checklist/DueDate meta row
+///   · Title + Pinned/Long-term/Checklist/DueDate meta row
 ///   · Markdown body editor OR ChecklistEditorView
 ///   · Markdown preview toggle (toolbar book icon)
 ///   · Read-only tag chip row
@@ -244,64 +244,64 @@ struct NoteDetailScreen: View {
 
     private var metaRow: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Toggle(isOn: $note.pinned) {
-                    Label(L("Pinned", "置顶"), systemImage: "pin.fill")
-                        .font(.caption)
-                }
-                .toggleStyle(.button)
-                .tint(CyberPalette.neonPink)
-                .controlSize(.small)
-                .onChange(of: note.pinned) { _, _ in note.touch() }
+            // Five chips don't fit a phone's width in every language, so
+            // the row scrolls sideways rather than wrapping or truncating.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    // Same pair of 置顶 / 长期 chips as the Mac editor; they
+                    // stamp `updatedAt` themselves.
+                    TodoGroupChip(note: note, group: .pinned)
+                        .controlSize(.small)
+                    TodoGroupChip(note: note, group: .longTerm)
+                        .controlSize(.small)
 
-                Toggle(isOn: $note.isChecklist) {
-                    Label(L("Checklist", "清单"), systemImage: "checklist")
-                        .font(.caption)
-                }
-                .toggleStyle(.button)
-                .tint(CyberPalette.neonCyan)
-                .controlSize(.small)
-                .onChange(of: note.isChecklist) { _, _ in note.touch() }
-
-                // Due date chip
-                Button {
-                    showingDatePicker = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "calendar")
-                            .font(.system(size: 10, weight: .semibold))
-                        if let due = note.dueDate {
-                            Text(due, format: .dateTime.month(.abbreviated).day())
-                                .font(.caption.monospacedDigit())
-                        } else {
-                            Text(L("Due", "截止"))
-                                .font(.caption)
-                        }
+                    Toggle(isOn: $note.isChecklist) {
+                        Label(L("Checklist", "清单"), systemImage: "checklist")
+                            .font(.caption)
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(dueDateColor.opacity(0.15)))
-                    .overlay(Capsule().stroke(dueDateColor.opacity(0.45), lineWidth: 0.6))
-                    .foregroundStyle(note.dueDate == nil ? .primary.opacity(0.5) : dueDateColor)
-                }
-                .buttonStyle(.plain)
+                    .toggleStyle(.button)
+                    .tint(CyberPalette.neonCyan)
+                    .controlSize(.small)
+                    .onChange(of: note.isChecklist) { _, _ in note.touch() }
 
-                // Mark-whole-note-as-done toggle. Same recipe as the
-                // editor sheets — sets `completedAt` so Today-tab
-                // completed-state visuals (strikethrough, DONE pill,
-                // dimmed card) light up immediately on save.
-                Toggle(isOn: doneBinding) {
-                    Label(
-                        L("Done", "已完成"),
-                        systemImage: note.done ? "checkmark.seal.fill" : "checkmark.seal"
-                    )
-                    .font(.caption)
-                }
-                .toggleStyle(.button)
-                .tint(CyberPalette.doneAccent)
-                .controlSize(.small)
+                    // Due date chip
+                    Button {
+                        showingDatePicker = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 10, weight: .semibold))
+                            if let due = note.dueDate {
+                                Text(due, format: .dateTime.month(.abbreviated).day())
+                                    .font(.caption.monospacedDigit())
+                            } else {
+                                Text(L("Due", "截止"))
+                                    .font(.caption)
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(dueDateColor.opacity(0.15)))
+                        .overlay(Capsule().stroke(dueDateColor.opacity(0.45), lineWidth: 0.6))
+                        .foregroundStyle(note.dueDate == nil ? .primary.opacity(0.5) : dueDateColor)
+                    }
+                    .buttonStyle(.plain)
 
-                Spacer()
+                    // Mark-whole-note-as-done toggle. Same recipe as the
+                    // editor sheets — sets `completedAt` so Today-tab
+                    // completed-state visuals (strikethrough, DONE pill,
+                    // dimmed card) light up immediately on save.
+                    Toggle(isOn: doneBinding) {
+                        Label(
+                            L("Done", "已完成"),
+                            systemImage: note.done ? "checkmark.seal.fill" : "checkmark.seal"
+                        )
+                        .font(.caption)
+                    }
+                    .toggleStyle(.button)
+                    .tint(CyberPalette.doneAccent)
+                    .controlSize(.small)
+                }
             }
 
             // Creation time, to the minute (no live ticking) — the list

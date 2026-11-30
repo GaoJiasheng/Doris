@@ -111,18 +111,14 @@ private struct NoteContextMenuModifier: ViewModifier {
             // A note sits in exactly one (or neither); both set
             // note.pinned so the Today pinned area + "pinned first"
             // sort still pick them up, while note.longTerm chooses the
-            // bucket.
-            Button { togglePin() } label: {
-                Label(
-                    (note.pinned && !note.longTerm) ? L("Unpin", "取消置顶") : L("Pin to top", "置顶"),
-                    systemImage: (note.pinned && !note.longTerm) ? "pin.slash" : "pin"
-                )
-            }
-            Button { toggleLongTerm() } label: {
-                Label(
-                    (note.pinned && note.longTerm) ? L("Remove long-term", "取消长期") : L("Long-term", "长期"),
-                    systemImage: "infinity"
-                )
+            // bucket. The iPhone list offers the same pair.
+            ForEach([TodoGroup.pinned, .longTerm], id: \.self) { group in
+                Button {
+                    note.toggleTodoGroup(group)
+                    note.touch()
+                } label: {
+                    Label(group.actionTitle(for: note), systemImage: group.actionSymbol(for: note))
+                }
             }
             if let openEditor = onOpenEditor {
                 Button { openEditor() } label: {
@@ -295,27 +291,6 @@ private struct NoteContextMenuModifier: ViewModifier {
 
     private func setDue(_ date: Date) {
         note.dueDate = date
-        note.touch()
-    }
-
-    private func togglePin() {
-        if note.pinned && !note.longTerm {
-            note.pinned = false          // regular-pinned → unpin
-        } else {
-            note.pinned = true           // → regular pin (demote from long-term if needed)
-            note.longTerm = false
-        }
-        note.touch()
-    }
-
-    private func toggleLongTerm() {
-        if note.pinned && note.longTerm {
-            note.pinned = false          // long-term → unpin entirely
-            note.longTerm = false
-        } else {
-            note.pinned = true           // → long-term pin
-            note.longTerm = true
-        }
         note.touch()
     }
 

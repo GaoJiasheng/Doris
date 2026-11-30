@@ -14,6 +14,7 @@
 | 日期本身 | 今天、明天 | Today, Tomorrow | 今日（当日期用时） |
 | 截止日期 | 截止日期 / 截止 | due date / Due | 日期（单独用） |
 | 置顶区 / 到期区 | 置顶 / 日程 | Pinned / Upcoming | Due（当区名用） |
+| 待办列表的三段 | 置顶 / 长期 / 日常 | Pinned / Long-term / Day-to-day | 常规、普通 |
 | 新建 | 添加任务、添加条目 | Add task, Add item | 新增任务 |
 | 从归档或回收站拿回来 | 恢复 | Restore | 还原 |
 | 取消归档 | 取消归档 | Unarchive | 解归档、回到活动 |

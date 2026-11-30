@@ -240,6 +240,7 @@ public struct InlineNoteEditor: View {
     private var attributeRow: some View {
         HStack(spacing: 10) {
             pinToggle
+            longTermToggle
             checklistToggle
             DueDateChipButton(note: note, compact: false)
             doneToggle
@@ -286,16 +287,16 @@ public struct InlineNoteEditor: View {
     /// as a subtle outlined pill. Earlier iteration hand-drew this with
     /// only an icon-color change on press, which read as too quiet next
     /// to the iOS sheet.
+    ///
+    /// 置顶 and 长期 are two chips over one choice — see `TodoGroupChip`,
+    /// shared with the iPhone's editors.
     private var pinToggle: some View {
-        Toggle(isOn: $note.pinned) {
-            Label(L("Pinned", "置顶"), systemImage: "pin.fill")
-                .font(.caption)
-        }
-        .toggleStyle(.button)
-        .tint(CyberPalette.neonPink)
-        .help(note.pinned
-              ? L("Unpin from top", "取消置顶")
-              : L("Pin to top of list", "置顶到列表顶部"))
+        TodoGroupChip(note: note, group: .pinned)
+    }
+
+    /// The 长期 chip — see `pinToggle`.
+    private var longTermToggle: some View {
+        TodoGroupChip(note: note, group: .longTerm)
     }
 
     /// Checklist toggle — same `Toggle(.button)` recipe as `pinToggle`.

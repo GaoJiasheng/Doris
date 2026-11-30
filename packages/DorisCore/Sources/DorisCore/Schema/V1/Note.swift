@@ -33,11 +33,12 @@ public final class Note {
     public var archivedAt: Date?
     /// Legacy soft-delete flag. **Don't read it — use `isTrashed`, or
     /// `deletedAt != nil` in a predicate.** The name collides with
-    /// `NSManagedObject.isDeleted` (KVC key `deleted`), so CloudKit
-    /// mirroring reads that instead and always uploads `false`: a trashed
-    /// note came back on the next import of its record and never left the
-    /// other devices. Still written alongside `deletedAt` for older
-    /// clients, which read it locally.
+    /// `NSManagedObject.isDeleted` (KVC key `deleted`). Read in Swift it
+    /// is that — `false` as soon as the note is saved or fetched — and
+    /// CloudKit mirroring always uploads `false`: a trashed note came back
+    /// after the next save and never left the other devices. Only a
+    /// `#Predicate` sees the stored value. Still written alongside
+    /// `deletedAt` for older clients.
     public var deleted: Bool = false
     /// When the note went into the trash; nil when it isn't there. This is
     /// the trash state (it syncs; see `deleted`). Set on trash, cleared on

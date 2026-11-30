@@ -89,27 +89,29 @@ public struct TodoRow: View {
             // gutter. Each control still has a comfortable hit area —
             // we just stripped the surrounding air, not the target.
             HStack(spacing: 2) {
-                // Pin toggle — leftmost, in the slot the drag handle
-                // used to occupy. Pinned rows always show the saturated
-                // pink pin; unpinned rows show only on hover. Whole-row
-                // drag-to-reorder lives on the row body below — there
-                // is no separate drag handle.
+                // Kind marker + pin toggle — leftmost, in the slot the drag
+                // handle used to occupy. 置顶 rows show the pink pin, 长期
+                // rows the violet infinity, 日常 rows nothing until hover
+                // (a faint pin outline). Clicking pins a 日常 row and sends
+                // either kind back to 日常; 长期 is set from the context
+                // menu, the editor, or by dragging into its section.
+                // Whole-row drag-to-reorder lives on the row body below.
+                let group = note.todoGroup
                 Button {
-                    note.pinned.toggle()
-                    if !note.pinned { note.longTerm = false }  // don't leave a dangling long-term flag
+                    note.todoGroup = group == .daily ? .pinned : .daily
                     note.updatedAt = Date()
                 } label: {
-                    Image(systemName: note.pinned ? "pin.fill" : "pin")
+                    Image(systemName: group == .daily ? "pin" : group.symbol)
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(note.pinned
-                                         ? CyberPalette.neonPink
-                                         : Color.primary.opacity(hovering ? 0.45 : 0.0))
+                        .foregroundStyle(group == .daily
+                                         ? Color.primary.opacity(hovering ? 0.45 : 0.0)
+                                         : group.tint)
                         .frame(width: 16, height: 22)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(note.pinned
-                      ? L("Unpin", "取消置顶")
+                .help(group == .pinned ? L("Unpin", "取消置顶")
+                      : group == .longTerm ? L("Remove long-term", "取消长期")
                       : L("Pin to top", "置顶"))
 
                 // Done checkbox. Toggling done also stamps / clears

@@ -37,9 +37,14 @@ public enum TrashRepair {
     public static func runOnce(context: ModelContext, defaults: UserDefaults = .standard, now: Date = Date()) {
         guard !defaults.bool(forKey: doneKey) else { return }
         guard let notes = try? context.fetch(FetchDescriptor<Note>()) else { return }
+        // The old flag can only be found by a query: read in Swift,
+        // `note.deleted` is `isDeleted` once the note is saved (see
+        // `Note.deleted`), so it would never show up below.
+        let flagged = Set(((try? context.fetch(FetchDescriptor<Note>(
+            predicate: #Predicate { $0.deleted && $0.deletedAt == nil }))) ?? []).map(\.id))
         var kept = 0, trashed = 0
         for note in notes {
-            switch decide(deleted: note.deleted, deletedAt: note.deletedAt, updatedAt: note.updatedAt) {
+            switch decide(deleted: flagged.contains(note.id), deletedAt: note.deletedAt, updatedAt: note.updatedAt) {
             case .leave:
                 continue
             case .keep:

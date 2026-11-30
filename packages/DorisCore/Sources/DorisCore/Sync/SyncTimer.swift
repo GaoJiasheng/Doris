@@ -266,10 +266,11 @@ public actor SyncTimer {
     ///
     /// Must be called on the main actor (`ModelContext` is main-bound).
     @MainActor
-    static func purgeTombstones(context: ModelContext, now: Date = Date()) {
+    static func purgeTombstones(context: ModelContext, now: Date = Date(),
+                                defaults: UserDefaults = .standard) {
         // Never purge by the new trash rule before notes the old trash bug
         // brought back are sorted out (normally done at launch already).
-        TrashRepair.runOnce(context: context)
+        TrashRepair.runOnce(context: context, defaults: defaults, now: now)
         let trashCutoff = now.addingTimeInterval(-trashRetention)
         let stale = (try? context.fetch(FetchDescriptor<Note>(
             predicate: #Predicate<Note> { $0.deletedAt != nil && $0.updatedAt < trashCutoff }

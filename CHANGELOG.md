@@ -6,7 +6,29 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
-## Unreleased
+## 1.14.6 — 2026-12-01
+
+macOS and iOS together, both 1.14.6 (Mac 52, iOS 53).
+
+### New
+
+- **The to-do list has sections: 置顶 → 长期 → 日常**, on the Mac (main
+  window and popup) and the iPhone. Each non-empty section gets a one-line
+  header (icon, name, open count) that folds it; the fold is remembered
+  per device. With nothing pinned or long-term there are no headers and
+  the list looks as before. A row shows its kind (pin / ∞ / nothing).
+  - Mac: clicking the leading icon pins a 日常 row and sends a 置顶 or 长期
+    row back to 日常; dragging a row into another section, or onto its
+    header, changes its kind; Return creates the new task in the same
+    section.
+  - iPhone: the leading swipe and the long-press menu offer 置顶 and 长期
+    (it only had 置顶). The list now uses the Mac's order (open before
+    done, then the manual order) instead of most recently edited, so both
+    devices show the same list. Search results stay one flat list.
+  - Editors on both have a 长期 chip beside 置顶 (mutually exclusive).
+  Sections are derived from the existing `pinned` / `longTerm` flags
+  (`TodoGroup`, `TodoListLayout`, one `Note.toggleTodoGroup` rule for every
+  menu and swipe), so nothing changes in sync.
 
 ### Changed
 
@@ -15,6 +37,20 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
   when the trash flag didn't sync; with the trash in `deletedAt` a longer
   window is safe. 「清空回收站」 and 「彻底删除」 still delete right away,
   and archived tasks are still kept for good.
+
+### Fixed
+
+- **Unpinning could leave a hidden long-term mark.** The editors' 置顶
+  toggle and the iPhone's swipe wrote `pinned` alone, so unpinning a 长期
+  task left `longTerm` set and pinning it again silently made it 长期.
+  Every control now writes through `Note.todoGroup`.
+- **The one-time trash repair missed notes carrying only the old flag.**
+  `Note.deleted` read in Swift is `NSManagedObject.isDeleted` once the
+  note is saved (which is also why a trashed note used to come back after
+  the next save); `TrashRepair` now finds those notes with a query.
+  `TrashPurgeTests` had been failing since 1.14.5 because it still built
+  its data with that flag and a 24-hour window; it now covers the
+  `deletedAt` rule, the 30 days, and repair-before-purge.
 
 ## 1.14.5 — 2026-11-13
 

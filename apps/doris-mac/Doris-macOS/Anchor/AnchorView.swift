@@ -733,6 +733,9 @@ private struct AnchorNotesView: View {
     /// list. Switching to `archived` shows the squirreled-away rows so
     /// the user can restore mis-archives.
     @State private var filter: TodoFilter = .active
+    /// Folded sections of the Active list — shared with the main window's
+    /// list (same key), so folding one folds both.
+    @AppStorage("doris.todo.collapsedGroups") private var collapsedRaw = ""
 
     /// Filter + sort. Three partitions never overlap: a row is in
     /// exactly one of Active / Archived / Trash. Trash takes priority
@@ -751,32 +754,51 @@ private struct AnchorNotesView: View {
         case .archived:
             return filtered.sorted { ($0.archivedAt ?? .distantPast) > ($1.archivedAt ?? .distantPast) }
         case .active:
-            return filtered.sorted { lhs, rhs in
-                if lhs.pinned != rhs.pinned { return lhs.pinned && !rhs.pinned }
-                if lhs.done != rhs.done     { return !lhs.done && rhs.done }
-                if lhs.order != rhs.order   { return lhs.order < rhs.order }
-                return lhs.createdAt < rhs.createdAt
-            }
+            return TodoListLayout.sorted(filtered)
         }
     }
 
-    /// Reorder: place `draggedID` right before `targetID`. Renumbers
-    /// every visible row's `order` field with monotonically increasing
-    /// integers so we never hit the "averaging two equal orders gives
-    /// the same order" collision (which happens with legacy rows that
-    /// all have order 0). O(N) save per drag, fine for normal list
-    /// sizes.
+    /// The Active list's sections (置顶 / 长期 / 日常); the other filters
+    /// stay one flat list.
+    private var sections: [TodoSection] {
+        filter == .active ? TodoListLayout.sections(of: sortedNotes) : []
+    }
+    private var collapsed: Set<TodoGroup> { TodoGroup.decodeSet(collapsedRaw) }
+    private func setCollapsed(_ group: TodoGroup, _ folded: Bool) {
+        var set = collapsed
+        if folded { set.insert(group) } else { set.remove(group) }
+        collapsedRaw = TodoGroup.encodeSet(set)
+    }
+
+    /// The rows on screen, top to bottom (folded sections skipped, capped
+    /// at 50 like the list itself) — what ↑/↓ and backspace-merge walk.
+    private var visibleNotes: [Note] {
+        let rows = filter == .active
+            ? TodoListLayout.visibleRows(sections, collapsed: collapsed)
+            : sortedNotes
+        return Array(rows.prefix(50))
+    }
+
+    /// Reorder: place `draggedID` right before `targetID`, in the target's
+    /// section; see `TodoListLayout.move`. Only the Active list is
+    /// manually ordered — Archived and Trash sort by date.
     private func moveDraggedBefore(_ targetID: UUID, dragged draggedID: UUID) {
-        let visible = sortedNotes
-        guard visible.contains(where: { $0.id == targetID }),
-              let dragged = visible.first(where: { $0.id == draggedID }) else { return }
-        var reordered = visible.filter { $0.id != draggedID }
-        let insertIdx = reordered.firstIndex(where: { $0.id == targetID }) ?? 0
-        reordered.insert(dragged, at: insertIdx)
-        for (i, n) in reordered.enumerated() {
-            n.order = Double(i)
-        }
+        guard filter == .active else { return }
+        let all = sortedNotes
+        guard let target = all.first(where: { $0.id == targetID }),
+              let dragged = all.first(where: { $0.id == draggedID }),
+              TodoListLayout.move(dragged, before: target, in: all) else { return }
         dragged.updatedAt = Date()
+        try? ctx.save()
+    }
+
+    /// Drop on a section header: the task joins that section, first in it.
+    private func moveDragged(_ draggedID: UUID, toTopOf group: TodoGroup) {
+        let all = sortedNotes
+        guard let dragged = all.first(where: { $0.id == draggedID }),
+              TodoListLayout.move(dragged, toTopOf: group, in: all) else { return }
+        dragged.updatedAt = Date()
+        setCollapsed(group, false)
         try? ctx.save()
     }
     private var doneActiveCount: Int {
@@ -846,19 +868,25 @@ private struct AnchorNotesView: View {
                     // own internal padding gives each one comfortable
                     // height to click into.
                     VStack(spacing: 0) {
-                        ForEach(sortedNotes.prefix(50)) { n in
-                            TodoRow(
-                                note: n,
-                                focused: $focusedNoteID,
-                                onSubmit: { addNoteAfter(n) },
-                                onExpand: { editing = n },
-                                onDeleteEmpty: { deleteEmptyAndFocusPrev(n) },
-                                onDropBefore: { dragged in
-                                    moveDraggedBefore(n.id, dragged: dragged)
-                                },
-                                onMoveUp: { focusAdjacentNote(of: n, direction: -1) },
-                                onMoveDown: { focusAdjacentNote(of: n, direction: +1) }
-                            )
+                        if TodoListLayout.showsHeaders(sections) {
+                            let folded = collapsed
+                            let shown = Set(visibleNotes.map(\.id))
+                            ForEach(Array(sections.enumerated()), id: \.element.id) { i, section in
+                                TodoSectionHeader(
+                                    group: section.group,
+                                    openCount: section.openCount,
+                                    collapsed: folded.contains(section.group),
+                                    onToggle: {
+                                        setCollapsed(section.group, !folded.contains(section.group))
+                                    },
+                                    onDropNote: { moveDragged($0, toTopOf: section.group) }
+                                )
+                                .padding(.top, i == 0 ? 0 : 8)
+                                .padding(.bottom, 2)
+                                ForEach(section.notes.filter { shown.contains($0.id) }) { n in row(n) }
+                            }
+                        } else {
+                            ForEach(sortedNotes.prefix(50)) { n in row(n) }
                         }
                         if filter == .active {
                             addQuickButton
@@ -869,6 +897,21 @@ private struct AnchorNotesView: View {
                 }
             }
         }
+    }
+
+    private func row(_ n: Note) -> some View {
+        TodoRow(
+            note: n,
+            focused: $focusedNoteID,
+            onSubmit: { addNoteAfter(n) },
+            onExpand: { editing = n },
+            onDeleteEmpty: { deleteEmptyAndFocusPrev(n) },
+            onDropBefore: { dragged in
+                moveDraggedBefore(n.id, dragged: dragged)
+            },
+            onMoveUp: { focusAdjacentNote(of: n, direction: -1) },
+            onMoveDown: { focusAdjacentNote(of: n, direction: +1) }
+        )
     }
 
     /// Three-chip filter switch (Active / Archived / Trash) with a
@@ -1029,12 +1072,9 @@ private struct AnchorNotesView: View {
 
     /// Insert a new empty TODO and immediately focus its title field.
     /// Position depends on the anchor:
-    ///   - `previous` non-nil → place right AFTER `previous` in the
-    ///     visible list. Done by setting `createdAt` to a hair past
-    ///     the previous row's `createdAt` (the sort uses createdAt
-    ///     ASC, so this lands the new row in the next slot).
-    ///   - `previous` nil → place at the very BOTTOM. Done by
-    ///     bumping past the largest existing `createdAt`.
+    ///   - `previous` non-nil → right AFTER `previous`, in its section
+    ///     (置顶 / 长期 / 日常).
+    ///   - `previous` nil → at the very BOTTOM, as a 日常 task.
     private func addNoteAfter(_ previous: Note?) {
         // 300ms debounce: prevents a stale Return from the event queue
         // creating a second row when focus moves to the newly-created row.
@@ -1044,18 +1084,11 @@ private struct AnchorNotesView: View {
 
         let n = Note(title: "")
         // Position by `order` so the new row lands directly BELOW
-        // `previous` (mirrors MainWindowView) — see the note there. The
-        // active sort is pinned > done > order > createdAt, so a fresh
-        // note left at order 0 would jump to the top once anything has
-        // been dragged. Renumber the visible sequence to make it exact.
-        var seq = sortedNotes
-        if let previous, let pIdx = seq.firstIndex(where: { $0.id == previous.id }) {
-            seq.insert(n, at: pIdx + 1)
-        } else {
-            seq.append(n)
-        }
+        // `previous` (mirrors MainWindowView) — see the note there.
+        TodoListLayout.insert(n, after: previous, in: sortedNotes)
         ctx.insert(n)
-        for (i, note) in seq.enumerated() { note.order = Double(i) }
+        // A folded section would hide the new row from the caret.
+        setCollapsed(n.todoGroup, false)
         try? ctx.save()
         // Focus the new row so the user can type immediately.
         DispatchQueue.main.async {
@@ -1068,7 +1101,7 @@ private struct AnchorNotesView: View {
     /// title field self-focuses + drops the caret at the end when
     /// focusedNoteID matches.
     private func focusAdjacentNote(of n: Note, direction: Int) {
-        let rows = sortedNotes
+        let rows = visibleNotes
         guard let idx = rows.firstIndex(where: { $0.id == n.id }) else { return }
         let next = idx + direction
         guard rows.indices.contains(next) else { return }
@@ -1080,7 +1113,7 @@ private struct AnchorNotesView: View {
     }
 
     private func deleteEmptyAndFocusPrev(_ n: Note) {
-        let rows = sortedNotes
+        let rows = visibleNotes
         guard let idx = rows.firstIndex(where: { $0.id == n.id }), idx > 0 else { return }
         let prev = rows[idx - 1]
         ctx.delete(n)

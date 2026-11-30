@@ -246,6 +246,26 @@
   // `gh: true` for versions with a GitHub release (1.8.0 onward).
   // ---------------------------------------------------------------------
   const RELEASES = [
+    { v: "1.14.6", date: "2026-12-01", gh: true,
+      zh: { title: "待办列表分成置顶、长期、日常三段;回收站保留 30 天",
+        new: [
+          ["待办列表分成三段:置顶、长期、日常。", "每段上面有一行小标题,显示还没完成的数量,点一下就能收起,平时不用看的长期任务不再占地方。没有置顶和长期任务时不显示标题,列表和以前一样。Mac 和 iPhone 都是这样。"],
+          ["一眼看出任务是哪一类,也能直接改。", "置顶的任务前面是图钉,长期的是 ∞。在 Mac 上,把任务拖到另一段(或那一段的标题上)就改了类别,在某一段里按回车新建的任务也属于这一段。在 iPhone 上,向右滑或长按任务,可以选「置顶」或「长期」。编辑器里也多了「长期」按钮。"] ],
+        improved: [
+          ["回收站保留 30 天。", "以前是 24 小时。删掉的任务 30 天内都能恢复;「清空回收站」和「彻底删除」仍然立刻生效,归档的任务仍然永久保留。"],
+          ["iPhone 的待办顺序和 Mac 一致了。", "以前 iPhone 按最近修改排序,现在和 Mac 用同一个顺序:没完成的在前,再按你在 Mac 上排好的顺序。"] ],
+        fixed: [
+          ["取消置顶不再留下看不见的「长期」标记。", "以前对一条长期任务取消置顶后,再点置顶,它会悄悄变回长期。"] ] },
+      en: { title: "To-dos in three sections: Pinned, Long-term, Day-to-day; the trash keeps 30 days",
+        new: [
+          ["The to-do list has three sections: Pinned, Long-term and Day-to-day.", "Each has a one-line header with the number still open; click it to fold the section, so long-term tasks you rarely look at stop taking space. With nothing pinned or long-term there are no headers and the list looks as before. On both the Mac and the iPhone."],
+          ["See a task's kind at a glance, and change it in place.", "Pinned tasks show a pin, long-term ones an ∞. On the Mac, drag a task into another section (or onto its header) to change its kind; pressing Return in a section adds the new task to that section. On the iPhone, swipe right or long-press a task and choose Pin to top or Long-term. The editor has a Long-term button too."] ],
+        improved: [
+          ["The trash keeps tasks for 30 days.", "It used to be 24 hours. Deleted tasks can be restored for 30 days; Empty Trash and Delete Forever still act right away, and archived tasks are still kept for good."],
+          ["The iPhone lists to-dos in the Mac's order.", "It used to sort by most recently edited; now both use the same order: open tasks first, then the order you arranged on the Mac."] ],
+        fixed: [
+          ["Unpinning no longer leaves a hidden long-term mark.", "Unpinning a long-term task and pinning it again used to quietly make it long-term again."] ] } },
+
     { v: "1.14.5", date: "2026-11-13", gh: true,
       zh: { title: "删掉的待办不再“复活”;Mac 和 iPhone 一起更新",
         fixed: [
