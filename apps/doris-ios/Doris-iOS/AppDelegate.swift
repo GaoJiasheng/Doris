@@ -68,6 +68,10 @@ final class DorisAppDelegate: NSObject, UIApplicationDelegate {
             // brought back. Once per device.
             TrashRepair.runOnce(context: container.mainContext)
 
+            // Project reminders (evening review, daily principle) are
+            // one-shot requests a week ahead; rebuild them now.
+            ProjectNotifier.sync(in: container.mainContext)
+
             self.syncTimer = SyncTimer(container: container, interval: 60)
             await self.syncTimer?.start()
 
@@ -144,6 +148,9 @@ final class DorisAppDelegate: NSObject, UIApplicationDelegate {
         // but only actually reload if the widget-visible data changed, so
         // we don't spend WidgetKit's reload budget on every app switch.
         WidgetReloadCoordinator.reloadIfChanged(container: DorisRuntime.shared.container)
+        // Roll the project reminders forward (and drop tonight's review
+        // reminder if it was done on another device meanwhile).
+        ProjectNotifier.sync(in: DorisRuntime.shared.container.mainContext)
     }
 
     /// Called as the app leaves the foreground — the user swiped to the

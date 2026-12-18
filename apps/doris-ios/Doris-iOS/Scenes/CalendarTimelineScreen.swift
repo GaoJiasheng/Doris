@@ -43,7 +43,8 @@ struct CalendarTimelineScreen: View {
         var dated: [Date: [Note]] = [:]
         var unscheduled: [Note] = []
 
-        for note in allNotes {
+        // Habits and unscheduled project to-dos aren't tasks here.
+        for note in allNotes.listedAsTasks() {
             guard let due = note.dueDate else {
                 unscheduled.append(note)
                 continue
@@ -156,6 +157,7 @@ struct CalendarTimelineScreen: View {
                     }
                 }
                 .listStyle(.plain)
+                .readableContentWidth(760)
                 .scrollContentBackground(.hidden)
             }
         }
@@ -251,6 +253,9 @@ private struct TimelineNoteRow: View {
 
             Spacer(minLength: 0)
 
+            if let p = note.project {
+                ProjectTag(project: p, compact: true)
+            }
             if note.pinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 10))

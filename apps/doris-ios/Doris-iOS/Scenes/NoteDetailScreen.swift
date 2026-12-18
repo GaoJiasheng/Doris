@@ -104,6 +104,9 @@ struct NoteDetailScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
+        // A task's text in one readable column, not one line across a
+        // 13-inch iPad.
+        .readableContentWidth(700)
         .scrollContentBackground(.hidden)
         .toolbarBackground(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
@@ -286,6 +289,12 @@ struct NoteDetailScreen: View {
                         .foregroundStyle(note.dueDate == nil ? .primary.opacity(0.5) : dueDateColor)
                     }
                     .buttonStyle(.plain)
+
+                    // Which project it's in (to-dos only — habits have
+                    // their own screen).
+                    if !note.isHabit {
+                        NoteProjectChip(note: note)
+                    }
 
                     // Mark-whole-note-as-done toggle. Same recipe as the
                     // editor sheets — sets `completedAt` so Today-tab

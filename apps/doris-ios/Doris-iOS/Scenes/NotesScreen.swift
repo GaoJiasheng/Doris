@@ -20,6 +20,14 @@ struct NotesScreen: View {
     @ObservedObject private var sync = SyncSettings.shared
     @ObservedObject private var theme = ThemeSettings.shared
     @Environment(\.modelContext) private var ctx
+    /// The list and the open task side by side, like the Mac's two
+    /// columns — only where there's room for both: a landscape iPad or a
+    /// wide window. An iPad in portrait is 1024pt at its widest, so it
+    /// keeps the single full-width list it has always had, as do the
+    /// iPhone and narrow Split View / Stage Manager windows.
+    @Environment(\.horizontalSizeClass) private var hSize
+    @State private var width: CGFloat = 0
+    private var isSplit: Bool { hSize == .regular && width >= 1040 }
 
     @Query(
         // Excludes trashed rows too — `deleted` is a soft-delete flag, so
@@ -29,10 +37,23 @@ struct NotesScreen: View {
     )
     private var notes: [Note]
 
+    /// What the list shows: `notes` minus habits and project to-dos that
+    /// have no date yet (those live in their project — see the 项目 row).
+    private var listed: [Note] { notes.listedAsTasks() }
+
+    /// Live projects, for the 项目 row and 「移到项目」.
+    // Only `isProject` in the predicate (a longer one overwhelms the type
+    // checker); live ones picked in memory.
+    @Query(filter: #Predicate<Folder> { $0.isProject }, sort: [SortDescriptor(\Folder.position)])
+    private var allProjects: [Folder]
+    private var projects: [Folder] { allProjects.filter(\.isLiveProject) }
+    private var todoProjects: [Folder] { projects.filter(\.todosEnabled) }
+    @State private var showingBacklog = false
+
     /// The Mac's Active-list order (section, open before done, manual
     /// `order`), so both devices show the same list. Client-side because
     /// SwiftData's @Query can't sort by Bool keyPaths.
-    private var sortedNotes: [Note] { TodoListLayout.sorted(notes) }
+    private var sortedNotes: [Note] { TodoListLayout.sorted(listed) }
 
     private var sections: [TodoSection] { TodoListLayout.sections(of: sortedNotes) }
 
@@ -47,6 +68,14 @@ struct NotesScreen: View {
     }
 
     @State private var path = NavigationPath()
+    /// What the iPad's right-hand column shows. Unused on the iPhone.
+    @State private var detail: Detail?
+    @State private var columns: NavigationSplitViewVisibility = .all
+
+    enum Detail: Hashable {
+        case note(UUID)
+        case calendar
+    }
     @State private var showArchived = false
     @State private var nowTick: Date = Date()
     @State private var searchText: String = ""
@@ -71,107 +100,35 @@ struct NotesScreen: View {
     }
 
     var body: some View {
+        Group {
+            if isSplit { splitView } else { stackView }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .sheet(isPresented: $showArchived) {
+            ArchivedNotesSheet()
+                .preferredColorScheme(theme.mode.colorScheme)
+        }
+        // Quick due-date picker from contextMenu
+        .sheet(item: Binding(
+            get: { dueDateNoteID.flatMap { id in notes.first { $0.id == id } } },
+            set: { if $0 == nil { dueDateNoteID = nil } }
+        )) { note in
+            quickDueDateSheet(note: note)
+        }
+        .sheet(isPresented: $showingBacklog) { ProjectBacklogSheet() }
+        .onReceive(tickTimer) { nowTick = $0 }
+        // The open task left the list (archived, trashed, here or on
+        // another device): close it rather than keep editing a ghost.
+        .onChange(of: listed.map(\.id)) { _, ids in
+            if case .note(let id)? = detail, !ids.contains(id) { detail = nil }
+        }
+    }
+
+    /// iPhone (and a narrow iPad window): the list, pushing the task and
+    /// the calendar over it.
+    private var stackView: some View {
         NavigationStack(path: $path) {
-            List {
-                if filteredNotes.isEmpty {
-                    emptyState
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 80)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } else if searchText.isEmpty && TodoListLayout.showsHeaders(sections) {
-                    let folded = collapsed
-                    ForEach(sections) { section in
-                        sectionHeader(section, folded: folded.contains(section.group))
-                        if !folded.contains(section.group) {
-                            ForEach(section.notes) { n in
-                                noteListRow(for: n)
-                            }
-                        }
-                    }
-                } else {
-                    // Search results are one flat list: a folded section
-                    // must not hide a match.
-                    ForEach(filteredNotes) { n in
-                        noteListRow(for: n)
-                    }
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            // Native iOS pattern: drag the list down → keyboard
-            // dismisses interactively. Pairs with the keyboard-toolbar
-            // Done button below so users have two ways out: gesture OR
-            // explicit tap.
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { await runSync() }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // Keyboard accessory: a single "完成" button on the
-                // trailing side that pops focus. Critical on Chinese
-                // IMEs where the keyboard's green "搜索" key reads as
-                // another submit, not a dismissal.
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(L("Done", "完成")) {
-                        searchFocused = false
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(CyberPalette.neonCyan)
-                }
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text("DORIS")
-                            .font(.system(size: 17, weight: .heavy, design: .rounded))
-                            .kerning(2.5)
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [CyberPalette.neonPink, CyberPalette.neonCyan],
-                                    startPoint: .leading, endPoint: .trailing
-                                )
-                            )
-                        Text(L("cyber helper", "赛博助手"))
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
-                            .foregroundStyle(CyberPalette.neonCyan.opacity(0.7))
-                            .kerning(1.5)
-                    }
-                }
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    ThemeToggleButton()
-                    NavigationLink(value: "calendar") {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(CyberPalette.neonCyan.opacity(0.85))
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        // Like the Mac's add button: a 日常 task at the end
-                        // of the list, and its section unfolded so it's
-                        // there when the user comes back from the editor.
-                        let n = Note(title: "")
-                        TodoListLayout.insert(n, after: nil, in: sortedNotes)
-                        ctx.insert(n)
-                        setCollapsed(.daily, false)
-                        try? ctx.save()
-                        path.append(n.id)
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(CyberPalette.neonPink)
-                    }
-                }
-            }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                statusBar
-            }
-            // Search bar lives at the bottom now — the top of the screen
-            // reads cleaner with just the title + sync pill, and a
-            // thumb-reachable search field is easier to use one-handed.
-            // No `.ignoresSafeArea(.keyboard)` here on purpose — we want
-            // the inset to lift with the keyboard so the field stays
-            // visible while typing.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                searchBar
-            }
+            listPane
             // Note detail destination.
             //
             // Resolved by `NoteDetailHost`, NOT by reaching into `notes` here.
@@ -192,18 +149,167 @@ struct NotesScreen: View {
                     CalendarTimelineScreen()
                 }
             }
-            .sheet(isPresented: $showArchived) {
-                ArchivedNotesSheet()
-                    .preferredColorScheme(theme.mode.colorScheme)
+        }
+    }
+
+    /// iPad: the list on the left, the open task (or the calendar) on the
+    /// right. The right column keeps its own stack so the task's toolbar
+    /// and the calendar's push to a task still work there.
+    private var splitView: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            listPane
+                // Wide enough for the list's own toolbar (theme, calendar,
+                // the DORIS title, add) and the status chips under it.
+                .navigationSplitViewColumnWidth(min: 380, ideal: 420, max: 520)
+        } detail: {
+            NavigationStack {
+                switch detail {
+                case .note(let id)?:
+                    // `.id`: a fresh host per task — each resolves its
+                    // note once (see NoteDetailHost).
+                    NoteDetailHost(id: id) { detail = nil }
+                        .id(id)
+                case .calendar?:
+                    CalendarTimelineScreen()
+                case nil:
+                    detailPlaceholder
+                }
             }
-            // Quick due-date picker from contextMenu
-            .sheet(item: Binding(
-                get: { dueDateNoteID.flatMap { id in notes.first { $0.id == id } } },
-                set: { if $0 == nil { dueDateNoteID = nil } }
-            )) { note in
-                quickDueDateSheet(note: note)
+            // Both columns on the same backdrop — without this the right
+            // one is flat black beside the list's gradient.
+            .background { CyberBackground().ignoresSafeArea() }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var detailPlaceholder: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "checklist")
+                .font(.system(size: 40))
+                .foregroundStyle(CyberPalette.neonCyan.opacity(0.45))
+            Text(L("Pick a task on the left", "在左边选一个任务"))
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .foregroundStyle(.primary.opacity(0.55))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Opens a task: pushed on the iPhone, in the right column on the iPad.
+    private func open(_ id: UUID) {
+        if isSplit { detail = .note(id) } else { path.append(id) }
+    }
+
+    private func openCalendar() {
+        if isSplit { detail = .calendar } else { path.append("calendar") }
+    }
+
+    private var listPane: some View {
+        List {
+            // 项目: the projects' unscheduled to-dos, one tap away.
+            if searchText.isEmpty && !todoProjects.isEmpty {
+                ProjectsEntryRow(projects: todoProjects, notes: notes) { showingBacklog = true }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 14))
             }
-            .onReceive(tickTimer) { nowTick = $0 }
+            if filteredNotes.isEmpty {
+                emptyState
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 80)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else if searchText.isEmpty && TodoListLayout.showsHeaders(sections) {
+                let folded = collapsed
+                ForEach(sections) { section in
+                    sectionHeader(section, folded: folded.contains(section.group))
+                    if !folded.contains(section.group) {
+                        ForEach(section.notes) { n in
+                            noteListRow(for: n)
+                        }
+                    }
+                }
+            } else {
+                // Search results are one flat list: a folded section
+                // must not hide a match.
+                ForEach(filteredNotes) { n in
+                    noteListRow(for: n)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        // Native iOS pattern: drag the list down → keyboard
+        // dismisses interactively. Pairs with the keyboard-toolbar
+        // Done button below so users have two ways out: gesture OR
+        // explicit tap.
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await runSync() }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Keyboard accessory: a single "完成" button on the
+            // trailing side that pops focus. Critical on Chinese
+            // IMEs where the keyboard's green "搜索" key reads as
+            // another submit, not a dismissal.
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(L("Done", "完成")) {
+                    searchFocused = false
+                }
+                .fontWeight(.semibold)
+                .foregroundStyle(CyberPalette.neonCyan)
+            }
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text("DORIS")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .kerning(2.5)
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [CyberPalette.neonPink, CyberPalette.neonCyan],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        )
+                    Text(L("cyber helper", "赛博助手"))
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(CyberPalette.neonCyan.opacity(0.7))
+                        .kerning(1.5)
+                }
+            }
+            ToolbarItemGroup(placement: .topBarLeading) {
+                ThemeToggleButton()
+                Button { openCalendar() } label: {
+                    Image(systemName: "calendar")
+                        .foregroundStyle(CyberPalette.neonCyan.opacity(0.85))
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    // Like the Mac's add button: a 日常 task at the end
+                    // of the list, and its section unfolded so it's
+                    // there when the user comes back from the editor.
+                    let n = Note(title: "")
+                    TodoListLayout.insert(n, after: nil, in: sortedNotes)
+                    ctx.insert(n)
+                    setCollapsed(.daily, false)
+                    try? ctx.save()
+                    open(n.id)
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundStyle(CyberPalette.neonPink)
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            statusBar
+        }
+        // Search bar lives at the bottom now — the top of the screen
+        // reads cleaner with just the title + sync pill, and a
+        // thumb-reachable search field is easier to use one-handed.
+        // No `.ignoresSafeArea(.keyboard)` here on purpose — we want
+        // the inset to lift with the keyboard so the field stays
+        // visible while typing.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            searchBar
         }
     }
 
@@ -213,7 +319,7 @@ struct NotesScreen: View {
     /// the "归档已完成 (N)" chip in the status bar: chip only appears
     /// when there's something to archive, matching macOS behaviour.
     private var doneActiveCount: Int {
-        notes.filter { !$0.archived && $0.done }.count
+        listed.filter { !$0.archived && $0.done }.count
     }
 
     /// Bulk-archive every active+done note in one pass. Morning-routine
@@ -221,7 +327,7 @@ struct NotesScreen: View {
     /// undone ones stay rolled over to today.
     private func archiveAllDone() {
         let now = Date()
-        for n in notes where !n.archived && n.done {
+        for n in listed where !n.archived && n.done {
             n.archived = true
             n.archivedAt = now
             n.updatedAt = now
@@ -257,9 +363,7 @@ struct NotesScreen: View {
 
     @ViewBuilder
     private func noteListRow(for n: Note) -> some View {
-        NavigationLink(value: n.id) {
-            NoteRow(note: n)
-        }
+        rowLink(n)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
@@ -312,6 +416,12 @@ struct NotesScreen: View {
             } label: {
                 Label(L("Set due date", "设置截止日期"), systemImage: "calendar")
             }
+            MoveToProjectMenu(note: n, projects: projects)
+            if let p = n.project {
+                Button { ProjectRouter.shared.open(p.id) } label: {
+                    Label(L("Open project", "打开项目"), systemImage: "arrow.up.right.square")
+                }
+            }
             // Focus (pomodoro) → opens the full-screen dial.
             if FocusTimer.shared.isFocused(noteID: n.id) {
                 Button {
@@ -338,6 +448,29 @@ struct NotesScreen: View {
                 try? ctx.save()
             } label: {
                 Label(L("Archive", "归档"), systemImage: "archivebox")
+            }
+        }
+    }
+
+    /// The row itself: a push on the iPhone; on the iPad a selection, with
+    /// the open task outlined like the Mac's selected row.
+    @ViewBuilder
+    private func rowLink(_ n: Note) -> some View {
+        if isSplit {
+            Button { detail = .note(n.id) } label: {
+                NoteRow(note: n)
+                    .overlay {
+                        if detail == .note(n.id) {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .stroke(CyberPalette.neonCyan.opacity(0.8), lineWidth: 1.5)
+                        }
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: n.id) {
+                NoteRow(note: n)
             }
         }
     }
@@ -748,10 +881,19 @@ private struct NoteRow: View {
                     // creation time lives in the detail page. Only show the
                     // DONE pill (completed) or the due-date chip, and only
                     // when there's actually one to show.
-                    if isCompleted {
-                        HStack(spacing: 6) { donePill }
-                    } else if let due = note.dueDate {
-                        HStack(spacing: 6) { dueDateChip(due) }
+                    // A project's to-do carries its project's tag (tap →
+                    // the project).
+                    if isCompleted || note.dueDate != nil || note.project != nil {
+                        HStack(spacing: 6) {
+                            if isCompleted {
+                                donePill
+                            } else if let due = note.dueDate {
+                                dueDateChip(due)
+                            }
+                            if let p = note.project {
+                                ProjectTag(project: p)
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: 0)

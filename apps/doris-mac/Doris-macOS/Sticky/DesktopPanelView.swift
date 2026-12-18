@@ -42,18 +42,22 @@ struct DesktopPanelView: View {
     )
     private var allNotes: [Note]
 
+    /// What the card lists: habits and undated project to-dos stay in
+    /// their project.
+    private var notes: [Note] { allNotes.listedAsTasks() }
+
     private var regularPinned: [Note] {
-        allNotes.filter { $0.pinned && !$0.longTerm }.sorted(by: pinnedOrder)
+        notes.filter { $0.pinned && !$0.longTerm }.sorted(by: pinnedOrder)
     }
 
     private var longTermNotes: [Note] {
-        allNotes.filter { $0.pinned && $0.longTerm }.sorted(by: pinnedOrder)
+        notes.filter { $0.pinned && $0.longTerm }.sorted(by: pinnedOrder)
     }
 
     /// Unpinned notes with a date that are still worth showing: past-and-
     /// done rows are dropped, overdue ones kept.
     private var datedNotes: [Note] {
-        allNotes
+        notes
             .filter { !$0.pinned && $0.dueDate != nil && !$0.isPastAndCompleted(now: today) }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
     }
@@ -124,11 +128,14 @@ struct DesktopPanelView: View {
             header
             Divider().overlay(Color.primary.opacity(0.08))
 
-            if isEmpty {
-                emptyState
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 11) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 11) {
+                    // Projects: today's principle + habits, and the evening
+                    // review prompt (all hidden in meetings / sharing).
+                    ProjectTodayBlocks(part: .top, style: .compact)
+                    if isEmpty {
+                        emptyState
+                    } else {
                         if !regularPinned.isEmpty {
                             section(L("Pinned", "置顶"), icon: "pin.fill",
                                     tint: CyberPalette.neonPink, notes: regularPinned)
@@ -143,6 +150,7 @@ struct DesktopPanelView: View {
                             if !laterNotes.isEmpty { laterDisclosure }
                         }
                     }
+                    ProjectTodayBlocks(part: .bottom, style: .compact)
                 }
             }
             Spacer(minLength: 0)
@@ -463,6 +471,9 @@ struct DesktopPanelView: View {
     @ViewBuilder
     private func trailing(_ note: Note, tint: Color) -> some View {
         HStack(spacing: 6) {
+            if let p = note.project {
+                ProjectTagChip(project: p) { ProjectRouter.shared.open(p.id) }
+            }
             if let p = note.checklistProgress {
                 let frac = Double(p.done) / Double(max(p.total, 1))
                 HStack(spacing: 4) {

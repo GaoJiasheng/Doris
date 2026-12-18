@@ -119,8 +119,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.gavin.doris
         CODE_SIGN_ENTITLEMENTS: apps/doris-mac/Doris-macOS/Doris-macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
-        MARKETING_VERSION: "1.14.6"
-        CURRENT_PROJECT_VERSION: "52"
+        MARKETING_VERSION: "1.15.0"
+        CURRENT_PROJECT_VERSION: "53"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - package: DorisCore
@@ -224,8 +224,8 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         OTHER_CODE_SIGN_FLAGS: --timestamp
         SKIP_INSTALL: YES
-        MARKETING_VERSION: "1.14.6"
-        CURRENT_PROJECT_VERSION: "52"
+        MARKETING_VERSION: "1.15.0"
+        CURRENT_PROJECT_VERSION: "53"
     dependencies:
       - package: DorisCore
         product: DorisIPC
@@ -298,19 +298,24 @@ targets:
         # in the middle" layout. The empty dict says "use the system
         # default plain background".
         UILaunchScreen: {}
-        # Portrait only — Doris on iOS is a phone-form-factor productivity
-        # viewer; sideways layouts haven't been designed.
+        # iPhone stays portrait — its layouts are one phone-width column.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # iPad takes all four. The to-do screen is a two-column
+        # NavigationSplitView at regular width and the other screens cap
+        # their content to a readable column (see `readableContentWidth`),
+        # so landscape is a designed layout rather than a stretched phone.
+        #
+        # All four also satisfies the App Store's iPad rule (error 90474),
+        # which is why `UIRequiresFullScreen` is gone: the app can now be
+        # resized (Split View / Slide Over / Stage Manager), where it gets
+        # a compact width and falls back to the phone's push navigation.
+        # iPadOS 26 ignores that key anyway.
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
-        # Required for App Store upload (error 90474): iPad apps must
-        # either support all 4 orientations OR set UIRequiresFullScreen
-        # to opt out of iPad multitasking (Split View / Slide Over).
-        # We pick the latter — Doris is iPhone-form-factor, the
-        # landscape iPad split-view layout isn't designed.
-        UIRequiresFullScreen: true
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # doris://quick/{add,focus,photo} — the large Tasks widget's
         # buttons open the app straight into these.
         CFBundleURLTypes:
@@ -350,8 +355,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.gavin.doris.ios
         CODE_SIGN_ENTITLEMENTS: apps/doris-ios/Doris-iOS/Doris-iOS.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "1.14.6"
-        CURRENT_PROJECT_VERSION: "53"
+        MARKETING_VERSION: "1.15.0"
+        CURRENT_PROJECT_VERSION: "54"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Compile *all* "iOS App Icon" sets in the catalog (not just the
         # primary) so per-pack alternate icons named `AppIcon-<id>` become
@@ -410,8 +415,8 @@ targets:
         # Embedded extensions must carry the SAME version as the host app
         # or App Store Connect rejects the upload. Keep in lock-step with
         # the Doris-iOS target's MARKETING_VERSION / CURRENT_PROJECT_VERSION.
-        MARKETING_VERSION: "1.14.6"
-        CURRENT_PROJECT_VERSION: "53"
+        MARKETING_VERSION: "1.15.0"
+        CURRENT_PROJECT_VERSION: "54"
     info:
       path: apps/doris-ios/DorisWidget-iOS/Info.plist
       properties:

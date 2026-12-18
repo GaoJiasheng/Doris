@@ -42,7 +42,11 @@ final class MeetingDetector {
     }
 
     private func sample() {
-        guard Self.inMeeting() else { return }
+        let meeting = Self.inMeeting()
+        // The project blocks on Today / the desktop card hide while this
+        // (or a screen share) is on — see `ProjectPrivacy`.
+        ProjectPrivacy.shared.update(inMeeting: meeting)
+        guard meeting else { return }
         ActivityRecorder.shared?.markMeeting()
     }
 

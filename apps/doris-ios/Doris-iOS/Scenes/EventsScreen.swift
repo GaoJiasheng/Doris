@@ -65,6 +65,7 @@ struct EventsScreen: View {
                     .padding(14)
                 }
             }
+            .readableContentWidth(760)
             .scrollContentBackground(.hidden)
             .refreshable {
                 // Run the same hook the Settings "Sync Now" button uses.

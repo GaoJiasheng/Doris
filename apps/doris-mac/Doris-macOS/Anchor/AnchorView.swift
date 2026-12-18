@@ -745,7 +745,8 @@ private struct AnchorNotesView: View {
             switch filter {
             case .trash:    return n.isTrashed
             case .archived: return !n.isTrashed && n.archived
-            case .active:   return !n.isTrashed && !n.archived
+            // Habits and undated project to-dos live in their project.
+            case .active:   return !n.isTrashed && !n.archived && n.isListedAsTask
             }
         }
         switch filter {
@@ -802,7 +803,7 @@ private struct AnchorNotesView: View {
         try? ctx.save()
     }
     private var doneActiveCount: Int {
-        notes.filter { !$0.isTrashed && !$0.archived && $0.done }.count
+        notes.filter { !$0.isTrashed && !$0.archived && $0.done && $0.isListedAsTask }.count
     }
     private var trashCount: Int {
         notes.filter { $0.isTrashed }.count
@@ -1011,7 +1012,7 @@ private struct AnchorNotesView: View {
     /// disappear with one click; undone ones stay.
     private func archiveAllDone() {
         let now = Date()
-        for n in notes where !n.isTrashed && !n.archived && n.done {
+        for n in notes where !n.isTrashed && !n.archived && n.done && n.isListedAsTask {
             n.archived = true
             n.archivedAt = now
             n.updatedAt = now
@@ -1150,7 +1151,7 @@ private struct AnchorTodayView: View {
     @Binding var editing: Note?
 
     private var pinnedNotes: [Note] {
-        allNotes
+        allNotes.listedAsTasks()
             .filter { $0.pinned }
             .sorted { a, b in
                 // Manual drag-order wins first (0 until dragged, so
@@ -1171,7 +1172,7 @@ private struct AnchorTodayView: View {
     /// popup is the highest-frequency surface and the user needs to
     /// see what's still on their plate.
     private var calendarNotes: [Note] {
-        allNotes
+        allNotes.listedAsTasks()
             .filter { $0.dueDate != nil && !$0.isPastAndCompleted() }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
     }
@@ -1199,6 +1200,8 @@ private struct AnchorTodayView: View {
                 // (next to the trailing Spacer, only when Today is the
                 // active tab). Saves a line of vertical space inside
                 // the popup, which is short.
+
+                ProjectTodayBlocks(part: .top, style: .compact)
 
                 if !pinnedNotes.isEmpty {
                     // See `MainTodayView` — pinned gets the warm pink
@@ -1243,6 +1246,9 @@ private struct AnchorTodayView: View {
                                 TodayCalendarRow(note: n)
                             }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .topTrailing) {
+                                if let p = n.project { ProjectTagChip(project: p).padding(6) }
+                            }
                             .noteContextMenu(for: n, onOpenEditor: { editing = n })
                         }
                     }
@@ -1251,6 +1257,8 @@ private struct AnchorTodayView: View {
                 if pinnedNotes.isEmpty && calendarNotes.isEmpty {
                     emptyState
                 }
+
+                ProjectTodayBlocks(part: .bottom, style: .compact)
             }
             .padding(12)
         }

@@ -28,11 +28,51 @@ struct TodayScreen: View {
     )
     private var allNotes: [Note]
 
+    /// The to-dos Today lists: no habits, no unscheduled project to-dos.
+    private var tasks: [Note] { allNotes.listedAsTasks() }
+
+    // Only `isProject` in the predicate (a longer one overwhelms the type
+    // checker); live ones picked in memory.
+    @Query(filter: #Predicate<Folder> { $0.isProject }, sort: [SortDescriptor(\Folder.position)])
+    private var allProjects: [Folder]
+    private var projects: [Folder] { allProjects.filter(\.isLiveProject) }
+
+    @Query(filter: #Predicate<HabitCheck> { $0.voidedAt == nil })
+    private var habitChecks: [HabitCheck]
+
+    @Query(filter: #Predicate<ReviewEntry> { $0.deletedAt == nil })
+    private var reviews: [ReviewEntry]
+
+    @State private var reviewing: Folder?
+
+    /// Projects showing a principle on 今日.
+    private var principleProjects: [Folder] {
+        projects.filter { $0.principlesEnabled && $0.principlesOnToday && !$0.principles.isEmpty }
+    }
+
+    /// Habits of live projects with habits on, project order then manual.
+    private var todayHabits: [Note] {
+        let rank = Dictionary(projects.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return allNotes
+            .filter { n in
+                guard n.isHabit, let p = n.project, p.isLiveProject, p.habitsEnabled else { return false }
+                return true
+            }
+            .sorted { a, b in
+                let ra = rank[a.folder?.id ?? UUID()] ?? 0, rb = rank[b.folder?.id ?? UUID()] ?? 0
+                if ra != rb { return ra < rb }
+                return ProjectDetailScreen.manual(a, b)
+            }
+    }
+
     /// What the Macs recorded (the iPhone records nothing). Small: one row
     /// per Mac launch per day.
     @Query private var activityRows: [ActivityDay]
 
     @State private var path = NavigationPath()
+    /// Regular (iPad): more cards per row and a capped column, instead of
+    /// two phone-width cards stretched across the whole landscape screen.
+    @Environment(\.horizontalSizeClass) private var hSize
 
     /// Pinned notes sorted by urgency:
     ///   1. Notes with a `dueDate` come first, sorted ascending (most
@@ -41,12 +81,12 @@ struct TodayScreen: View {
     ///      descending (most recently touched first).
     /// Regular "置顶" pins (pinned, not long-term).
     private var regularPinnedNotes: [Note] {
-        pinnedSorted(allNotes.filter { $0.pinned && !$0.longTerm })
+        pinnedSorted(tasks.filter { $0.pinned && !$0.longTerm })
     }
 
     /// "长期" / long-term pins — own bucket below the regular pins.
     private var longTermNotes: [Note] {
-        pinnedSorted(allNotes.filter { $0.pinned && $0.longTerm })
+        pinnedSorted(tasks.filter { $0.pinned && $0.longTerm })
     }
 
     /// Manual drag-order wins first (0 until reordered → falls through
@@ -67,7 +107,7 @@ struct TodayScreen: View {
     /// hidden by default; overdue (past + not done) stays visible. The
     /// `isPastAndCompleted` helper lives on Note so the rule is shared.
     private var calendarNotes: [Note] {
-        allNotes
+        tasks
             .filter { $0.dueDate != nil && !$0.isPastAndCompleted() }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
     }
@@ -76,6 +116,9 @@ struct TodayScreen: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+
+                    // ── Block 0: a principle from each project ──────────
+                    TodayPrinciplesCard(projects: principleProjects)
 
                     // ── Block 1: Weather ─────────────────────────────────
                     TodayWeatherCard(vm: weather)
@@ -94,6 +137,19 @@ struct TodayScreen: View {
                         }
                         .buttonStyle(.plain)
                     }
+
+                    // ── Block 1c: 今日习惯 + 今晚复盘 ──────────────────────
+                    if !todayHabits.isEmpty {
+                        TodayHabitsSection(
+                            habits: todayHabits,
+                            checks: habitChecks,
+                            columns: hSize == .regular
+                                ? [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: 8)]
+                                : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                            onOpen: { path.append(ProjectRoute.habit($0.id)) }
+                        )
+                    }
+                    TodayReviewCards(projects: projects, reviews: reviews) { reviewing = $0 }
 
                     // ── Block 2: Pinned tasks ─────────────────────────────
                     // Pink = 置顶 (attention / user-flagged), violet =
@@ -130,13 +186,22 @@ struct TodayScreen: View {
                                     TodayCalendarRow(note: n)
                                 }
                                 .buttonStyle(.plain)
+                                // A project's to-do: its project tag.
+                                .overlay(alignment: .bottomTrailing) {
+                                    if let p = n.project {
+                                        ProjectTag(project: p, compact: true)
+                                            .padding(.trailing, 28)
+                                            .padding(.bottom, 9)
+                                    }
+                                }
                                 .noteContextMenu(for: n) { path.append(n.id) }
                             }
                         }
                     }
 
                     // Empty state (no pinned, no calendar)
-                    if regularPinnedNotes.isEmpty && longTermNotes.isEmpty && calendarNotes.isEmpty {
+                    if regularPinnedNotes.isEmpty && longTermNotes.isEmpty && calendarNotes.isEmpty
+                        && todayHabits.isEmpty {
                         emptyState
                     }
                 }
@@ -144,6 +209,7 @@ struct TodayScreen: View {
                 .padding(.top, 10)
                 .padding(.bottom, 32)
             }
+            .readableContentWidth(820)
             .scrollContentBackground(.hidden)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -157,7 +223,9 @@ struct TodayScreen: View {
                     }
                 }
             }
+            .navigationDestination(for: ProjectRoute.self) { ProjectDestination(route: $0) }
             .onAppear { weather.start() }
+            .sheet(item: $reviewing) { ReviewSheet(project: $0) }
         }
     }
 
@@ -184,10 +252,15 @@ struct TodayScreen: View {
     private func pinnedGrid(_ notes: [Note]) -> some View {
         ReorderableNoteGrid(
             notes,
-            columns: [
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10)
-            ],
+            // Phone: the two columns it was designed around. iPad: as many
+            // ~240pt cards as the (capped) width fits, so a wide screen
+            // shows more tasks rather than two very wide ones.
+            columns: hSize == .regular
+                ? [GridItem(.adaptive(minimum: 240, maximum: 320), spacing: 10)]
+                : [
+                    GridItem(.flexible(), spacing: 10),
+                    GridItem(.flexible(), spacing: 10)
+                  ],
             spacing: 10,
             card: { n in
                 Button { path.append(n.id) } label: {

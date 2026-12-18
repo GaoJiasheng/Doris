@@ -125,6 +125,7 @@ private struct AppearanceSettingsView: View {
     @ObservedObject var integrations = IntegrationsRegistry.shared
     @ObservedObject var avatarSettings = AvatarSettings.shared
     @ObservedObject var desktopPanel = DesktopPanelSettings.shared
+    @ObservedObject var projectPrivacy = ProjectPrivacy.shared
     /// Drives the character-pack picker in `appearanceSection`. Switching a
     /// pack re-skins the avatar, portrait, notch mark, app icon, and theme.
     @ObservedObject var packStore = CharacterPackStore.shared
@@ -155,6 +156,8 @@ private struct AppearanceSettingsView: View {
                 appearanceSection
                 Divider().overlay(Color.primary.opacity(0.08))
                 windowSection
+                Divider().overlay(Color.primary.opacity(0.08))
+                projectsSection
                 Divider().overlay(Color.primary.opacity(0.08))
                 NotchStatsSettingsSection()
                 Divider().overlay(Color.primary.opacity(0.08))
@@ -708,6 +711,28 @@ private struct AppearanceSettingsView: View {
             Text(L(
                 "The desktop panel floats your pinned and today's tasks on the desktop. To stick a single task there, right-click it → Stick to desktop.",
                 "桌面面板会在桌面上浮出「置顶 + 今日」的任务汇总。想把单个任务贴到桌面：右键该任务 →「贴到桌面」。"
+            ))
+            .font(.caption)
+            .foregroundStyle(.primary.opacity(0.6))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Projects
+
+    private var projectsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("Projects", "项目"))
+                .font(.headline)
+                .foregroundStyle(.primary)
+            Toggle(isOn: $projectPrivacy.hideWhenSharing) {
+                Text(L("Hide project content in meetings and while sharing the screen",
+                       "开会、共享屏幕时隐藏项目内容")).font(.subheadline)
+            }
+            .toggleStyle(.switch)
+            Text(L(
+                "Principles, today's habits and the evening review fold away from Today and the desktop panel while Feishu / Lark, Zoom, Tencent Meeting or DingTalk is on a call, or the screen is being shared.",
+                "飞书、Zoom、腾讯会议、钉钉在通话中或屏幕正在共享时，「今日」和桌面面板上的原则、今日习惯、今晚复盘会自动收起。"
             ))
             .font(.caption)
             .foregroundStyle(.primary.opacity(0.6))

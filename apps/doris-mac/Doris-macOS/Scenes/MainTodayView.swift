@@ -33,6 +33,10 @@ struct MainTodayView: View {
     )
     private var allNotes: [Note]
 
+    /// What Today lists: habits and undated project to-dos stay in their
+    /// project.
+    private var notes: [Note] { allNotes.listedAsTasks() }
+
     /// Binding lifted from `MainWindowView` — same one that the TODO
     /// tab uses, so opening a note from Today goes through the exact
     /// same editor path (and parent hides the detail header etc.).
@@ -48,13 +52,13 @@ struct MainTodayView: View {
     ///      descending (most recently touched first).
     /// Regular "置顶" pins (pinned, not long-term).
     private var regularPinnedNotes: [Note] {
-        pinnedSorted(allNotes.filter { $0.pinned && !$0.longTerm })
+        pinnedSorted(notes.filter { $0.pinned && !$0.longTerm })
     }
 
     /// "长期" / long-term pins — a distinct bucket the user keeps around
     /// indefinitely, shown under its own header below the regular pins.
     private var longTermNotes: [Note] {
-        pinnedSorted(allNotes.filter { $0.pinned && $0.longTerm })
+        pinnedSorted(notes.filter { $0.pinned && $0.longTerm })
     }
 
     /// Shared sort for pinned buckets. Manual drag-order wins first (all
@@ -78,7 +82,7 @@ struct MainTodayView: View {
     /// future show regardless of completion state — strikethrough
     /// visuals carry the "this is done" signal there.
     private var calendarNotes: [Note] {
-        allNotes
+        notes
             .filter { $0.dueDate != nil && !$0.isPastAndCompleted() }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
     }
@@ -104,6 +108,10 @@ struct MainTodayView: View {
                 // Token-usage glance — a borderless gradient headline that
                 // leads the Today content; tap to open the full dashboard.
                 TokenSummaryCard(onTap: onOpenTokens)
+
+                // Projects: today's principle and habits (hidden in
+                // meetings / screen sharing).
+                ProjectTodayBlocks(part: .top)
 
                 // The date is rendered up in `MainWindowView`'s detail
                 // header (next to the tab strip, only while Today is
@@ -149,6 +157,9 @@ struct MainTodayView: View {
                                 TodayCalendarRow(note: n)
                             }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .topTrailing) {
+                                if let p = n.project { ProjectTagChip(project: p).padding(7) }
+                            }
                             .noteContextMenu(for: n, onOpenEditor: { editing = n })
                         }
                     }
@@ -157,6 +168,9 @@ struct MainTodayView: View {
                 if regularPinnedNotes.isEmpty && longTermNotes.isEmpty && calendarNotes.isEmpty {
                     emptyState
                 }
+
+                // Evening: the review prompt for projects that have one.
+                ProjectTodayBlocks(part: .bottom)
             }
             .padding(.horizontal, 20)
             .padding(.top, 14)

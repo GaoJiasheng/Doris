@@ -133,6 +133,11 @@ public struct ReorderableNoteGrid<Card: View>: View {
                     onPerform: { finishDrop() }
                 ))
                 .padding(-600)
+                // Only while one of our cards is being dragged. Otherwise
+                // this 600pt catcher sits over whatever is drawn above the
+                // grid (the 今日习惯 / 复盘 blocks, the stats card) and
+                // swallows their taps.
+                .allowsHitTesting(draggingID != nil)
         }
         // Backstop behind the backstop. iOS now clears the state from the real
         // `sessionDidEnd` above, but macOS has no equivalent hook before

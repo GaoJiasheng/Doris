@@ -50,6 +50,10 @@ public struct TodoRow: View {
     /// Called when the user presses ↓ while editing the title. The host
     /// should move keyboard focus to the next row.
     public var onMoveDown: () -> Void
+    /// The row sits inside its project's own list (the Mac 项目 tab): no
+    /// pin toggle and no project tag, the sub-task count shown, and a full
+    /// 「排期」 pill when undated — undated is the normal state there.
+    public var inProject: Bool
 
     @Environment(\.modelContext) private var ctx
     @Environment(\.colorScheme) private var colorScheme
@@ -70,7 +74,8 @@ public struct TodoRow: View {
         onDeleteEmpty: @escaping () -> Void = {},
         onDropBefore: @escaping (UUID) -> Void = { _ in },
         onMoveUp: @escaping () -> Void = {},
-        onMoveDown: @escaping () -> Void = {}
+        onMoveDown: @escaping () -> Void = {},
+        inProject: Bool = false
     ) {
         self.note = note
         self.focused = focused
@@ -80,6 +85,7 @@ public struct TodoRow: View {
         self.onDropBefore = onDropBefore
         self.onMoveUp = onMoveUp
         self.onMoveDown = onMoveDown
+        self.inProject = inProject
     }
 
     public var body: some View {
@@ -97,6 +103,9 @@ public struct TodoRow: View {
                 // menu, the editor, or by dragging into its section.
                 // Whole-row drag-to-reorder lives on the row body below.
                 let group = note.todoGroup
+                if inProject {
+                    Color.clear.frame(width: 4, height: 22)
+                } else {
                 Button {
                     note.todoGroup = group == .daily ? .pinned : .daily
                     note.updatedAt = Date()
@@ -113,6 +122,7 @@ public struct TodoRow: View {
                 .help(group == .pinned ? L("Unpin", "取消置顶")
                       : group == .longTerm ? L("Remove long-term", "取消长期")
                       : L("Pin to top", "置顶"))
+                }
 
                 // Done checkbox. Toggling done also stamps / clears
                 // `completedAt` — that timestamp is what the upcoming
@@ -201,6 +211,18 @@ public struct TodoRow: View {
             // edge (a Spacer here would split the slack with the field and
             // halve its width, wrapping the text too early).
 
+            // A project's to-do, listed here because it has a date: its
+            // project's tag (click → open the project).
+            if !inProject, let project = note.project {
+                ProjectTagChip(project: project)
+            }
+            if inProject, let p = note.checklistProgress {
+                Text("\(p.done)/\(p.total)")
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.primary.opacity(0.5))
+                    .fixedSize()
+            }
+
             // Action cluster — hover-only so resting rows stay clean.
             // Sits LEFT of the expand-icon and time so the always-on
             // info (whether the note has body content + when it was
@@ -239,10 +261,8 @@ public struct TodoRow: View {
             // when a row HAS a due date that's what the user actually
             // cares about ("oh, this is for today"), and when there
             // isn't one the chip becomes a discoverable "schedule"
-            // affordance. Avoids the right-click-on-TextField pitfall
-            // where macOS's text editing menu hijacks the gesture and
-            // the user can't reach the schedule submenu.
-            DueDateChipButton(note: note)
+            // affordance.
+            DueDateChipButton(note: note, compact: !inProject)
         }
         .padding(.horizontal, 8)
         // Rows touch (parent VStack spacing is 0), so the row still needs
@@ -528,6 +548,7 @@ struct TodoTitleField: NSViewRepresentable {
         tf.setContentHuggingPriority(.required, for: .vertical)
         context.coordinator.installArrowMonitor(for: tf)
         context.coordinator.installDoubleClickMonitor(for: tf)
+        context.coordinator.installMenuMonitor(for: tf)
         return tf
     }
 
@@ -623,6 +644,7 @@ struct TodoTitleField: NSViewRepresentable {
         /// swallows the arrow so the caret doesn't jump to the line head/tail.
         var arrowMonitor: Any?
         var clickMonitor: Any?
+        var menuMonitor: Any?
 
         func installArrowMonitor(for field: NSTextField) {
             guard arrowMonitor == nil else { return }
@@ -680,9 +702,47 @@ struct TodoTitleField: NSViewRepresentable {
             }
         }
 
+        /// Right-click (or Control-click) on the title → the row's task menu.
+        ///
+        /// A text field answers a right-click itself, with the system text
+        /// menu (Look Up, Cut, Copy, Paste…), whether or not it is being
+        /// edited. The title fills most of the row, so the row's own
+        /// `.noteContextMenu` only ever showed from the margins. The click
+        /// is handed to the field's next responder instead, which is how it
+        /// reaches SwiftUI and the row's menu.
+        ///
+        /// With text selected the text menu stays: that is when Cut and
+        /// Copy are what a right-click is for.
+        ///
+        /// A local monitor for the same reason as the double-click above:
+        /// while editing, the click goes to the field editor, not the field.
+        func installMenuMonitor(for field: NSTextField) {
+            guard menuMonitor == nil else { return }
+            menuMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { [weak field] event in
+                guard let field, let window = field.window, event.window === window else { return event }
+                if event.type == .leftMouseDown, !event.modifierFlags.contains(.control) { return event }
+                // Only a click that really lands on this field (or its
+                // field editor): bounds alone would also match a row
+                // scrolled underneath something else.
+                guard let content = window.contentView,
+                      let hit = content.hitTest(content.superview?.convert(event.locationInWindow, from: nil)
+                                                ?? event.locationInWindow),
+                      hit === field || hit.isDescendant(of: field)
+                else { return event }
+                if let editor = field.currentEditor(), window.firstResponder === editor {
+                    if editor.selectedRange.length > 0 { return event }
+                    // Mid-composition the click belongs to the input method.
+                    if (editor as? NSTextView)?.hasMarkedText() == true { return event }
+                }
+                field.nextResponder?.rightMouseDown(with: event)
+                return nil
+            }
+        }
+
         func removeArrowMonitor() {
             if let m = arrowMonitor { NSEvent.removeMonitor(m); arrowMonitor = nil }
             if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
+            if let m = menuMonitor { NSEvent.removeMonitor(m); menuMonitor = nil }
         }
 
         deinit { removeArrowMonitor() }

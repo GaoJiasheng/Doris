@@ -2,7 +2,7 @@ import SwiftUI
 import DorisCore
 import DorisUI
 
-/// Top-level tab bar. Order: Today / Notes / Events / Settings.
+/// Top-level tab bar. Order: Today / Notes / Projects / Events / Settings.
 /// Today is the agenda hero (weather + pinned + calendar preview).
 /// Notes is the primary writing surface. Events is the cross-device
 /// notifications inbox. Settings was lifted from a Notes-toolbar sheet
@@ -11,6 +11,7 @@ import DorisUI
 struct RootTabView: View {
     @ObservedObject private var lang = LanguageSettings.shared
     @ObservedObject private var focus = FocusTimer.shared
+    @ObservedObject private var projectRouter = ProjectRouter.shared
     @State private var selection: Tab = .today
     /// Whether the full-screen focus dial is up. Auto-raised when a session
     /// starts; the dial's ✕ lowers it WITHOUT stopping the clock, and the
@@ -35,7 +36,7 @@ struct RootTabView: View {
         }
     }
 
-    enum Tab: Hashable { case today, notes, events, settings }
+    enum Tab: Hashable { case today, notes, projects, events, settings }
 
     var body: some View {
         tabs
@@ -46,6 +47,15 @@ struct RootTabView: View {
             // row) takes you straight to the dial.
             .onChange(of: focus.session?.startedAt) { _, started in
                 if started != nil { showingFocus = true }
+            }
+            // A project tag tapped in 待办 / 今日: over to the 项目 tab,
+            // which pushes the project (see ProjectsScreen).
+            .onChange(of: projectRouter.pendingProject) { _, id in
+                if id != nil { selection = .projects }
+            }
+            // The shared DorisUI tag chip posts this instead.
+            .onReceive(NotificationCenter.default.publisher(for: .dorisProjectTagTapped)) { note in
+                if let id = note.object as? UUID { projectRouter.open(id) }
             }
             .onOpenURL { url in
                 guard let action = QuickAction(url: url) else { return }
@@ -106,6 +116,12 @@ struct RootTabView: View {
                     Label(L("To-dos", "待办"), systemImage: "note.text")
                 }
                 .tag(Tab.notes)
+
+            ProjectsScreen()
+                .tabItem {
+                    Label(L("Projects", "项目"), systemImage: "square.stack.3d.up.fill")
+                }
+                .tag(Tab.projects)
 
             EventsScreen()
                 .tabItem {

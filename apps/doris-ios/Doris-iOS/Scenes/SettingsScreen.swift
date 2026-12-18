@@ -19,6 +19,9 @@ struct SettingsScreen: View {
                 syncSection
                 aboutSection
             }
+            // Otherwise each row is one long line with its value an iPad's
+            // width away from its label.
+            .readableContentWidth(700)
             .scrollContentBackground(.hidden)
             .background {
                 CyberBackground().ignoresSafeArea()

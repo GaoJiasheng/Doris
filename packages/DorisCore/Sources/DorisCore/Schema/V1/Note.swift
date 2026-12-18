@@ -58,7 +58,17 @@ public final class Note {
     public var createdAt: Date = Date()
     public var updatedAt: Date = Date()
 
+    /// The project this note belongs to, when `folder?.isProject`.
     public var folder: Folder?
+    /// "" = a one-off to-do (every note before 1.15.0); "habit" = a habit,
+    /// checked per day and never done. See `ProjectLogic`.
+    public var itemKindRaw: String = ""
+    /// For habits: daily | weekly | whenever | keep.
+    public var cadenceRaw: String = ""
+    /// For weekly habits: how many times a week.
+    public var weeklyTarget: Int = 1
+    /// Group name inside the project ("" = none).
+    public var projectSection: String = ""
     public var tags: [Tag]? = []
     public var promotedFrom: Message?
 

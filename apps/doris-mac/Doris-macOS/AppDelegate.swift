@@ -116,6 +116,11 @@ final class DorisAppDelegate: NSObject, NSApplicationDelegate {
             // brought back. Once per device.
             TrashRepair.runOnce(context: container.mainContext)
 
+            // Projects' local reminders (evening review, daily principle)
+            // for the next 7 days — rebuilt again whenever Doris comes
+            // forward and after any project / review change.
+            ProjectNotifier.sync(in: container.mainContext)
+
             self.syncTimer = SyncTimer(container: container, interval: 60)
             await self.syncTimer?.start()
 
@@ -371,6 +376,12 @@ final class DorisAppDelegate: NSObject, NSApplicationDelegate {
     /// which is the path SwiftUI uses to auto-instantiate the first window.
     func applicationWillTerminate(_ notification: Notification) {
         ActivityRecorder.shared?.flush()
+    }
+
+    /// Refresh the projects' reminders: a review done or a setting changed
+    /// on another device arrives while Doris sits in the background.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        ProjectNotifier.sync(in: DorisRuntime.shared.container.mainContext)
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }

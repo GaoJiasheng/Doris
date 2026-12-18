@@ -26,7 +26,8 @@ public enum ModelContainerFactory {
         Folder.self, Note.self, ChecklistItem.self,
         Tag.self, Attachment.self, Message.self,
         Device.self, UserSettings.self,
-        ActivityDay.self
+        ActivityDay.self,
+        HabitCheck.self, ReviewEntry.self
     ]
 
     public static func make(useCloudKit: Bool = true, inMemory: Bool = false) throws -> ModelContainer {

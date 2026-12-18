@@ -160,11 +160,13 @@ struct TasksProvider: TimelineProvider {
         }
         let context = ModelContext(container)
         var descriptor = FetchDescriptor<Note>(
-            predicate: #Predicate { !$0.archived && $0.deletedAt == nil },
+            // Habits never count toward the cap (they're never tasks).
+            predicate: #Predicate { !$0.archived && $0.deletedAt == nil && $0.itemKindRaw == "" },
             sortBy: [SortDescriptor(\.order), SortDescriptor(\.updatedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 120
-        let all = (try? context.fetch(descriptor)) ?? []
+        // Same rule as every to-do surface: no unscheduled project to-dos.
+        let all = ((try? context.fetch(descriptor)) ?? []).listedAsTasks()
 
         // Mirror DesktopPanelView's buckets exactly.
         let pinned = all

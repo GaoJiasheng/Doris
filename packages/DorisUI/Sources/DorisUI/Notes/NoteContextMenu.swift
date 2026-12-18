@@ -120,6 +120,7 @@ private struct NoteContextMenuModifier: ViewModifier {
                     Label(group.actionTitle(for: note), systemImage: group.actionSymbol(for: note))
                 }
             }
+            moveToProjectMenu
             if let openEditor = onOpenEditor {
                 Button { openEditor() } label: {
                     Label(L("Open editor", "打开编辑器"), systemImage: "doc.text")
@@ -156,6 +157,53 @@ private struct NoteContextMenuModifier: ViewModifier {
                 Label(L("Move to trash", "移到回收站"), systemImage: "trash")
             }
         }
+    }
+
+    // MARK: - Move to project
+
+    /// 「移到项目」 ▸ the live projects + 「不属于项目」. A task moved into a
+    /// project without a date leaves the to-do lists (it now lives in the
+    /// project) and comes back once it's scheduled. Habits never get here.
+    @ViewBuilder
+    private var moveToProjectMenu: some View {
+        let projects = liveProjects
+        if !note.isHabit, !projects.isEmpty || note.project != nil {
+            Menu {
+                ForEach(projects) { p in
+                    Button {
+                        moveToProject(p)
+                    } label: {
+                        if note.project?.id == p.id {
+                            Label(p.name, systemImage: "checkmark")
+                        } else {
+                            Text(p.name)
+                        }
+                    }
+                }
+                if note.project != nil {
+                    Divider()
+                    Button(L("Not in a project", "不属于项目")) { moveToProject(nil) }
+                }
+            } label: {
+                Label(L("Move to project", "移到项目"), systemImage: "square.stack.3d.up")
+            }
+        }
+    }
+
+    /// Fetched when the menu is built: a handful of rows, and a row-level
+    /// `@Query` would refetch for every task on screen.
+    private var liveProjects: [Folder] {
+        let all = (try? ctx.fetch(FetchDescriptor<Folder>(
+            predicate: #Predicate { $0.isProject }))) ?? []
+        return all.filter(\.isLiveProject).sorted { $0.position < $1.position }
+    }
+
+    private func moveToProject(_ project: Folder?) {
+        if let project, note.project?.id == project.id { return }
+        note.folder = project
+        note.projectSection = ""
+        note.touch()
+        try? ctx.save()
     }
 
     // MARK: - Focus submenu

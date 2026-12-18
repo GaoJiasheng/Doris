@@ -246,6 +246,28 @@
   // `gh: true` for versions with a GitHub release (1.8.0 onward).
   // ---------------------------------------------------------------------
   const RELEASES = [
+    { v: "1.15.0", date: "2026-12-17", gh: true,
+      zh: { title: "新功能「项目」:待办、习惯、复盘、原则放在一起;iPad 支持横屏",
+        new: [
+          ["新增「项目」。", "一个项目可以包含四个模块:待办、习惯、复盘、原则,每个都能单独开关(至少留一个)。Mac 主窗口多了「项目」标签页,iPhone 多了「项目」Tab,今日页和刘海弹窗里也会显示项目的内容。"],
+          ["项目里的待办可以排进待办列表。", "项目待办和普通待办一样有子任务。没定日期的留在项目里;排了日期就正式进入待办列表,带一个项目标签,点一下回到项目。待办列表顶部有「项目」入口,能看到各项目还没排期的待办。"],
+          ["习惯和待办分开管理。", "习惯不会出现在待办列表里。支持四种:每天(看连续天数)、每周几次、遇到时(记下做到或没做到)、守住(看坚持了几天)。今日页有「今日习惯」,点圆圈就打卡;每个习惯都有自己的历史记录页。"],
+          ["每晚复盘。", "每个项目可以有一份晚间复盘:打卡题、1–5 分打分题,再加一个自由书写框,问题都能自己改。到了提醒时间,今日页会出现「今晚复盘」,也可以开本地通知提醒。"],
+          ["原则轮播。", "写下项目的原则,今日页每天轮换展示一条。每日推送可选,默认关闭。在 Mac 上开会或共享屏幕时,项目内容可以自动隐藏(设置 → 项目)。"],
+          ["iPad 支持横屏。", "所有方向都能用。宽屏下待办列表变成左右分栏,今日、笔记详情、统计、事件、设置和日历都保持适合阅读的宽度,不再横向拉满整个屏幕。"] ],
+        fixed: [
+          ["Mac 上右键任务标题,弹出的是 Doris 自己的菜单。", "以前弹出的是输入框的剪切/复制/粘贴菜单。"] ] },
+      en: { title: "New: Projects, with to-dos, habits, reviews and principles; iPad landscape",
+        new: [
+          ["Projects.", "A project can hold four modules: to-dos, habits, a review and principles, each switched on or off on its own (at least one stays on). The Mac's main window has a Projects tab, the iPhone a Projects tab, and Today and the notch popup show what's due."],
+          ["Project to-dos join your to-do list when they get a date.", "They have sub-tasks just like other tasks. Undated ones stay in the project; give one a date and it moves into the to-do list with a project tag that takes you back. A Projects entry at the top of the list shows each project's undated to-dos."],
+          ["Habits are kept apart from to-dos.", "They never show in the to-do list. Four kinds: daily (with a streak), N times a week, when it comes up (did it or didn't), and keep (days held). Today has a Habits block: tap the ring to check one off. Each habit has a page with its history."],
+          ["An evening review.", "Each project can have a short review: check questions, 1–5 scores and a free-text box, all editable. From the reminder time Today shows the review, and a local notification can remind you."],
+          ["Principles on rotation.", "Write down a project's principles and Today shows a different one each day. A daily push is optional and off by default. On the Mac, project content can hide during meetings and while you share your screen (Settings → Projects)."],
+          ["iPad landscape.", "Every orientation works. On a wide screen the to-do list becomes a split view, and Today, the note page, Stats, Events, Settings and the calendar keep a readable width instead of stretching edge to edge."] ],
+        fixed: [
+          ["Right-clicking a task's title on the Mac opens Doris's own menu.", "It used to open the text field's Cut/Copy/Paste menu."] ] } },
+
     { v: "1.14.6", date: "2026-12-01", gh: true,
       zh: { title: "待办列表分成置顶、长期、日常三段;回收站保留 30 天",
         new: [

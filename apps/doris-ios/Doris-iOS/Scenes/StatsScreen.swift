@@ -19,6 +19,7 @@ struct StatsScreen: View {
             }
             .padding(16)
         }
+        .readableContentWidth(760)
         .background { CyberBackground().ignoresSafeArea() }
         .navigationTitle(L("Stats", "统计"))
         .navigationBarTitleDisplayMode(.inline)

@@ -51,8 +51,12 @@ struct MainWindowView: View {
     /// Used to fetch a note by id when the focus ring is clicked
     /// (`.dorisOpenNote`) so we can drop straight into its editor.
     @Environment(\.modelContext) private var ctx
+    /// The project the 项目 tab shows — set here so a project tag or a
+    /// router request can pick it before the tab is on screen.
+    @State private var projectID: UUID?
+    @ObservedObject private var projectRouter = ProjectRouter.shared
 
-    enum Tab: Hashable { case today, events, notes, tokens }
+    enum Tab: Hashable { case today, events, notes, projects, tokens }
 
     var body: some View {
         ZStack {
@@ -99,6 +103,7 @@ struct MainWindowView: View {
                 case .today:  MainTodayView(editing: $editingNote, onOpenTokens: { tab = .tokens })
                 case .events: MainEventsList()
                 case .notes:  MainNotesList(editing: $editingNote)
+                case .projects: ProjectsTabView(selectedID: $projectID)
                 case .tokens: MainTokensView(metric: $statsMetric)
                 }
             }
@@ -131,6 +136,25 @@ struct MainWindowView: View {
             guard let target = try? ctx.fetch(fd).first else { return }
             editingNote = target
         }
+        // A project tag on a task row → that project.
+        .onReceive(NotificationCenter.default.publisher(for: .dorisProjectTagTapped)) { note in
+            guard let id = note.object as? UUID else { return }
+            openProject(id)
+        }
+        // "Open this project" from outside the window (desktop card, the
+        // Today blocks). Published values replay on subscribe, so a window
+        // created by the request still sees it.
+        .onReceive(projectRouter.$pending) { id in
+            guard let id else { return }
+            projectRouter.pending = nil
+            openProject(id)
+        }
+    }
+
+    private func openProject(_ id: UUID) {
+        editingNote = nil
+        projectID = id
+        tab = .projects
     }
 
     /// Right-pane header: DORIS brand on the left, tab buttons next to
@@ -194,6 +218,7 @@ struct MainWindowView: View {
                 // the trailing edge of the same strip).
                 tabButton(.today, label: L("Today", "今日"), system: "sparkles", showsLabel: labels)
                 tabButton(.notes, label: L("To-dos", "待办"), system: "checklist", showsLabel: labels)
+                tabButton(.projects, label: L("Projects", "项目"), system: "square.stack.3d.up.fill", showsLabel: labels)
                 tabButton(.events, label: L("Events", "事件"), system: "tray.fill", showsLabel: labels)
                 tabButton(.tokens, label: L("Stats", "统计"), system: "chart.bar.fill", showsLabel: labels)
             }
@@ -503,6 +528,8 @@ private struct MainNotesList: View {
     /// The left column's width, dragged at the divider.
     @AppStorage("doris.todo.listWidth") private var listWidth: Double = 330
     @State private var listDragStart: Double?
+    /// The right-hand panel of project to-dos that have no date yet.
+    @State private var backlogOpen = false
 
     /// Three-partition filter: trash > archived > active. Each row sits
     /// in exactly one. Sort key flips by view: trash by deletedAt,
@@ -513,7 +540,8 @@ private struct MainNotesList: View {
             switch filter {
             case .trash:    return n.isTrashed
             case .archived: return !n.isTrashed && n.archived
-            case .active:   return !n.isTrashed && !n.archived
+            // Habits and undated project to-dos live in their project.
+            case .active:   return !n.isTrashed && !n.archived && n.isListedAsTask
             }
         }
         switch filter {
@@ -550,9 +578,20 @@ private struct MainNotesList: View {
     /// Trash sort by date, so a drop there never moved anything.
     private func moveDraggedBefore(_ targetID: UUID, dragged draggedID: UUID) {
         guard filter == .active else { return }
-        let all = sortedNotes
-        guard let target = all.first(where: { $0.id == targetID }),
-              let dragged = all.first(where: { $0.id == draggedID }),
+        var all = sortedNotes
+        guard let target = all.first(where: { $0.id == targetID }) else { return }
+        // Dragged in from the project panel: an undated project to-do
+        // takes the date of the row it lands on (today if that has none)
+        // and joins the list.
+        if !all.contains(where: { $0.id == draggedID }),
+           let incoming = notes.first(where: { $0.id == draggedID }),
+           incoming.project != nil, !incoming.isHabit, incoming.dueDate == nil {
+            incoming.dueDate = target.dueDate ?? QuickDate.today
+            incoming.touch()
+            all.append(incoming)
+            all = TodoListLayout.sorted(all)
+        }
+        guard let dragged = all.first(where: { $0.id == draggedID }),
               TodoListLayout.move(dragged, before: target, in: all) else { return }
         dragged.updatedAt = Date()
         try? ctx.save()
@@ -569,7 +608,7 @@ private struct MainNotesList: View {
     }
 
     private var doneActiveCount: Int {
-        notes.filter { !$0.isTrashed && !$0.archived && $0.done }.count
+        notes.filter { !$0.isTrashed && !$0.archived && $0.done && $0.isListedAsTask }.count
     }
     private var trashCount: Int {
         notes.filter { $0.isTrashed }.count
@@ -583,6 +622,8 @@ private struct MainNotesList: View {
                 InlineNoteEditor(note: editing) {
                     self.editing = nil
                 }
+            } else if backlogOpen && filter == .active {
+                ProjectBacklogPanel { backlogOpen = false }
             } else {
                 listBody
             }
@@ -598,6 +639,7 @@ private struct MainNotesList: View {
         // Opened from elsewhere (focus ring, a banner): into the right
         // column when there is one.
         .onChange(of: editing) { _, open in
+            if open != nil { backlogOpen = false }
             if wide, let open { select(open); editing = nil }
         }
         // Clicking a row (which puts the caret in its title) shows it on the
@@ -634,7 +676,9 @@ private struct MainNotesList: View {
                 .frame(width: min(max(listWidth, 260), 480))
             columnDivider
             Group {
-                if let open {
+                if backlogOpen && filter == .active {
+                    ProjectBacklogPanel { backlogOpen = false }
+                } else if let open {
                     InlineNoteEditor(note: open) {
                         cleared = true
                         selectedID = nil
@@ -693,6 +737,10 @@ private struct MainNotesList: View {
                 // padding (bumped slightly) gives a comfortable click
                 // target while keeping the list visually dense.
                 VStack(spacing: 0) {
+                    if filter == .active {
+                        ProjectsStrip(backlogOpen: $backlogOpen)
+                            .padding(.bottom, 8)
+                    }
                     if sortedNotes.isEmpty {
                         emptyState.padding(.top, 60)
                     } else if TodoListLayout.showsHeaders(sections) {
@@ -742,6 +790,7 @@ private struct MainNotesList: View {
             focused: $focusedNoteID,
             onSubmit: { addNoteAfter(n) },
             onExpand: {
+                backlogOpen = false
                 if wide { select(n) } else { editing = n; lastOpenedID = n.id.uuidString }
             },
             onDeleteEmpty: { deleteEmptyAndFocusPrev(n) },
@@ -880,7 +929,7 @@ private struct MainNotesList: View {
     /// click; undone ones stay rolled over to today.
     private func archiveAllDone() {
         let now = Date()
-        for n in notes where !n.isTrashed && !n.archived && n.done {
+        for n in notes where !n.isTrashed && !n.archived && n.done && n.isListedAsTask {
             n.archived = true
             n.archivedAt = now
             n.updatedAt = now

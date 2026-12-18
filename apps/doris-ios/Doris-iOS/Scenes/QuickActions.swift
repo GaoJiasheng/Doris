@@ -173,14 +173,17 @@ struct FocusPickerSheet: View {
            sort: [SortDescriptor(\Note.updatedAt, order: .reverse)])
     private var open: [Note]
 
+    /// Habits and unscheduled project to-dos aren't on offer.
+    private var tasks: [Note] { open.listedAsTasks() }
+
     private var today: [Note] {
-        open.filter { $0.isOverdue() || $0.isDueToday() || ($0.pinned && !$0.longTerm) }
+        tasks.filter { $0.isOverdue() || $0.isDueToday() || ($0.pinned && !$0.longTerm) }
             .sorted { rank($0) < rank($1) }
     }
 
     private var others: [Note] {
         let ids = Set(today.map(\.id))
-        return Array(open.filter { !ids.contains($0.id) }.prefix(15))
+        return Array(tasks.filter { !ids.contains($0.id) }.prefix(15))
     }
 
     /// Overdue, then due today, then pinned.

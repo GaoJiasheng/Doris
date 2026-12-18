@@ -9,15 +9,18 @@
 /* Begin PBXBuildFile section */
 		006BD91A2809680D3BE95C1F /* AvatarSnap.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA461842DCD0E41922F27A58 /* AvatarSnap.swift */; };
 		0138CA7ECECF75D81A221C26 /* DorisUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0971CEB283C981E06A5B6137 /* DorisUI */; };
+		016FC4309AB36D911BC19A20 /* ProjectComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0476B9898162BB30A858556 /* ProjectComponents.swift */; };
 		0276201793723147DB5833A9 /* MeetingDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A6F3E399D94408D1E69FCD /* MeetingDetector.swift */; };
 		0573E0604AA69758A8931230 /* DorisIntentsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC3F2A4FFB36D66A3B4097B /* DorisIntentsBundle.swift */; };
 		05E598C378B531293A80E1FA /* MainTodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8440B3789E181CF97F3CF7B4 /* MainTodayView.swift */; };
 		063391B1AD51BEFF94090ED9 /* DorisWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235E4E6BF62F710B10B2A744 /* DorisWidgetBundle.swift */; };
+		0B37A3838C13B9AA24C06F5E /* ProjectBacklog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E22E11D9F60E7174C5442B2 /* ProjectBacklog.swift */; };
 		0D4B659C8C057E3CFE2E1A9B /* ActivityRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07837622CFE1D1F865DFA163 /* ActivityRecorder.swift */; };
 		0E47D461AC54CAD4B526B172 /* DynamicNotchKit in Frameworks */ = {isa = PBXBuildFile; productRef = 338965571C4ABCBED67F1739 /* DynamicNotchKit */; };
 		1091A906EDA57747B270B8ED /* NoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C831EF6888C420AAC24118 /* NoteCommand.swift */; };
 		1238958AA115261514DC36DC /* MCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E36665827D1B37F2CEFBF7 /* MCPServer.swift */; };
 		13D8C3A74990605CE3A56C81 /* MCPCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E5D2EBBB31D5DD78CE2E48E /* MCPCommand.swift */; };
+		16CC6E82BB5177902467936F /* PrinciplesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6750F0071552041EEF77AF86 /* PrinciplesEditor.swift */; };
 		180488C61B221EA02CF48147 /* EventsCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147B7EB6818D5936164B4976 /* EventsCommand.swift */; };
 		187793297F238EBEDE789CF3 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57AA392218328D9FF434AF27 /* ShareViewController.swift */; };
 		18DCA92C843F79A3D19BC210 /* AnchorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA324399D378502240BA8470 /* AnchorView.swift */; };
@@ -33,6 +36,7 @@
 		294983F21EEEC7DFB7A5E538 /* AppearanceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A8D4FCB090245F62C745832 /* AppearanceSettings.swift */; };
 		2ABA95A22FD27724C3E98458 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE27507781E404533278576 /* main.swift */; };
 		2B1E7665B38A5332C54C6414 /* Doris.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B5396492AF76E484A7B09C /* Doris.swift */; };
+		2D15E1A304D84B0B6FE5A284 /* ProjectSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78E2818218AC7509FB0E068 /* ProjectSupport.swift */; };
 		300EC0F3B6FB60CF9D44D400 /* DorisWidget-iOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 25C8267A2810EE34195F1355 /* DorisWidget-iOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		33C83864611AB57E91836D38 /* FocusPipWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F47770B8A6CBC64EF5B974 /* FocusPipWindow.swift */; };
 		35112A479B47FFB163F1F9E9 /* DorisMacChrome in Frameworks */ = {isa = PBXBuildFile; productRef = D0FDF7CCD62DD6C044AF0CA7 /* DorisMacChrome */; };
@@ -43,28 +47,38 @@
 		466612C4F9BF3A250E8F0963 /* SidebarRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B0F44E3C2D25836321C501 /* SidebarRootView.swift */; };
 		47ED5B5F98BD3CE3BB6745D4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0CC25ABC1FEFF7EB8E7F34 /* AppDelegate.swift */; };
 		48CC44A9136AA529B293628C /* MarkMessageDoneIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB137662D3DAC600C955D36 /* MarkMessageDoneIntent.swift */; };
+		497B054F9FF773A28F2EFF64 /* ProjectTodayBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C301A9802DB1F30510CD85D2 /* ProjectTodayBlocks.swift */; };
 		4A037FCF6BFB858B23D9A235 /* NotifyCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABABD988A1B81A6F7DC411C /* NotifyCommand.swift */; };
 		4C1CEAF18F24677CAA6C453A /* DorisApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FBB8053A703823FBC40C2D8 /* DorisApp.swift */; };
 		4D1DACEE3B5F8E6A874A90A7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0ECD70CD58C18BA0CEC81EB /* SettingsView.swift */; };
+		4D20F9AE34BD9D92782E52F1 /* ProjectBacklog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5707191583FD7F591A1A8AA /* ProjectBacklog.swift */; };
 		513597108B56CFB5759C787A /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0A5F483ACA3F72ED343586 /* RootTabView.swift */; };
 		51389334F27B6EF35EB52DEC /* Doris.sdef in Resources */ = {isa = PBXBuildFile; fileRef = 64155F5EDC6DD796F45AED03 /* Doris.sdef */; };
 		521B0B2B1B54209E339769ED /* StickyNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9EEC8CD45FAA99FBBBB0ECA /* StickyNoteView.swift */; };
 		54F5154519AC049C9E0EB47D /* AddNoteIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158FE15ABF0D2A4C3DC8BAC3 /* AddNoteIntent.swift */; };
 		585D3E3760BE6A4849A2A6D3 /* NotesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EBAD6C975AC7AE7F032E9F4 /* NotesScreen.swift */; };
 		59310758E0D2AC22BD34CFE0 /* DesktopPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DE902F3C872A2FDCE137D /* DesktopPanelController.swift */; };
+		5ABF060894FCCB0856DBEBE6 /* ProjectsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC7BA00567F6EFC41A75A14 /* ProjectsTabView.swift */; };
 		5C3EF76E0DD7FB08F51AC55C /* AnchorAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DA5B4E4262C02B2CEA72DF /* AnchorAvatarView.swift */; };
+		5EDBB010D8D3D47877C46DE4 /* ProjectsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D98F41D0C656369D57F9841A /* ProjectsScreen.swift */; };
 		5FB1F7866F86A3E86471F164 /* MCPCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533CCB069B22D182E88811A3 /* MCPCatalog.swift */; };
 		6058073F1675ED142AFD6CB8 /* FixNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5943A6757B5692B643221E /* FixNotchView.swift */; };
 		60B07988B1B44CDEA7BF386A /* AuthCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA9B7F3E7B56E2FE2927C83 /* AuthCommand.swift */; };
 		60F8A5E4F93A9559EE50D3E0 /* VoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 731C0A7D3A8391C199356BFB /* VoiceSettings.swift */; };
 		645E991454C157F057473B40 /* DorisUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0E95D8F9B607EF8D53CFAD9C /* DorisUI */; };
 		65EC54C7E9D9DA84A9B7E0E0 /* TokenCollectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 134450CC7DB637AE54E6BF54 /* TokenCollectionService.swift */; };
+		6637498E635B013EC41300F4 /* TodayProjectBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45193E7A4DD8B61AE5C3866 /* TodayProjectBlocks.swift */; };
 		67321342134C8C94E59F7225 /* VoiceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977DBCC8D26ABB074DFF788B /* VoiceController.swift */; };
 		6785932C8C20FE6106D45907 /* DorisCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7441423CEB7BB2DEB9E04F7F /* DorisCommands.swift */; };
+		68AC92E909044DE243D407B8 /* NewProjectItemForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888F94FEB5161CBBBEE17E99 /* NewProjectItemForm.swift */; };
 		6938EF7A119C77219E20BB45 /* AddNoteIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158FE15ABF0D2A4C3DC8BAC3 /* AddNoteIntent.swift */; };
+		6B1D78CBA1DA2F1AF7474E72 /* ReviewForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430B86EB9E2AA9C1923BCC8C /* ReviewForm.swift */; };
+		6B6D71C147F03F3D9F73C7C8 /* HabitDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B338B89316FBFDBA9B5C0CF1 /* HabitDetailView.swift */; };
+		6C134BA0E0BF129F028337B9 /* ProjectTodoModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2B52F5B6070E08D430D1E3 /* ProjectTodoModule.swift */; };
 		7040B677FFD658642BA65190 /* DorisCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2C48574E347B4EE76D140986 /* DorisCore */; };
 		70E79B824FCB7230A27D4D1B /* PushNotificationIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5860F89D0929C6440DEA0036 /* PushNotificationIntent.swift */; };
 		7201E0279A2B47B9AC9B2E53 /* SnapPreviewWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0CD86FBE958FBDC8D1F6B9F /* SnapPreviewWindow.swift */; };
+		73FB3BF70D016928D5791754 /* ProjectSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 544D986A78AF79C01E8C7A38 /* ProjectSettingsScreen.swift */; };
 		750F55852A45365547C92B0C /* QuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE46446FD1995C4BBCA167EC /* QuickActions.swift */; };
 		75A567DCBBD5A17176094D43 /* DorisScriptCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B6A23241EBA8A24694833B /* DorisScriptCommands.swift */; };
 		762208DDC9AAE1996EF6F987 /* ClickActionRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10C3EAA2191386EDE59801BF /* ClickActionRouter.swift */; };
@@ -78,27 +92,32 @@
 		7D57B12F70C7A1E8E8A5EDDB /* MainTokensView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E05FD16AC0FD5638D6E2FB /* MainTokensView.swift */; };
 		7FD008279B8E6C17E1FF1A8E /* MenuBarAvatarWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0239401BE0698A4354F48B33 /* MenuBarAvatarWindow.swift */; };
 		80D2E4BE6C0981FAD23590B1 /* DorisApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D711C527DD44237BA4A5C40D /* DorisApp.swift */; };
+		829EB06BAB50A765993D0C87 /* ProjectHabitModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6945285E7E87968C851745D /* ProjectHabitModule.swift */; };
 		8601DED9834F5B859A2A9584 /* DorisCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5EB3447F0CBA9ECEA229AFC0 /* DorisCore */; };
 		873D22480630A82BE85D85FA /* Info-macOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = 203F13FBCEF346A85F87A07F /* Info-macOS.plist */; };
 		876FD52E07C7DC2ED1B0F03C /* InstallCLIWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96C701D79642DC9F6DFC725C /* InstallCLIWizardView.swift */; };
 		89C061EF7EC3EE97B38441FA /* Info-iOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = 33E29E09A7E0346CA78ADE04 /* Info-iOS.plist */; };
 		8ED5DFED5A53891D5722EA26 /* DorisCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4124A40499C64EAE53B1128A /* DorisCore */; };
+		90520D3B24DC4E9C44CCFCF0 /* HabitDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC4CEB5903BD85BFAA5EB62 /* HabitDetailScreen.swift */; };
 		92077813352F0A182AFE7846 /* DesktopPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A441596ECFF0B8C4809CC75 /* DesktopPanelView.swift */; };
 		982C365E820E9632BE11F092 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 4B931B0521591438F422CD68 /* KeyboardShortcuts */; };
 		99A039F0737F80C5295506D0 /* StatusBarItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9124431BB7A8127A5AE105A1 /* StatusBarItem.swift */; };
 		9AAE1CBD17DBEFE210DA3277 /* DorisIPC in Frameworks */ = {isa = PBXBuildFile; productRef = 4F0B0839FD54D49732A1C8B1 /* DorisIPC */; };
 		9AC1BB149284034A65540B33 /* EventsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCE4FF1D8E965309B159C1A /* EventsWidget.swift */; };
 		A0F7FF72AF4875483A24DF83 /* DorisUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9431A062C82DE62CD42CD56E /* DorisUI */; };
+		A649DA6E60EB290ABEA8B75D /* ProjectRailCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234EE9FCF890CF77ACDF755C /* ProjectRailCards.swift */; };
 		A6855D156B8AB8040C74AFD6 /* HotkeyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957823B6968DE8D6D1C19A9 /* HotkeyEngine.swift */; };
 		A6F10058EAF7E8A0833E9D43 /* DailyRitual.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A7DF1DA0D5BE2ACB2B2F1D /* DailyRitual.swift */; };
 		AC5618F120AE8AEA3954A591 /* doris-avatar.png in Resources */ = {isa = PBXBuildFile; fileRef = CE1DB98BBE156A6C003C5363 /* doris-avatar.png */; };
 		B20447B42FDE6AA6641B9BF0 /* DesktopPetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5616260E3BE68E019F297D88 /* DesktopPetController.swift */; };
 		B4B7BF05CFDA63AECD501876 /* CodexNotifyDispatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91015872ECB896822F497EEC /* CodexNotifyDispatch.swift */; };
 		B4F1E303338C62FD603AB172 /* DorisTyping-macOS.app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = EE1042DF4D418F3763A04E11 /* DorisTyping-macOS.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B54EB177160E5C18A8B78B33 /* ReadableWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05DCD5B65F280EB272D798FF /* ReadableWidth.swift */; };
 		B8EA1F1658E0AE2E1B27F770 /* StatsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6BA80ED452CA7A797177E /* StatsScreen.swift */; };
 		BC6F91BAC335D2143B842940 /* NotchStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C91440723FB1B496B712DB3 /* NotchStats.swift */; };
 		BE57B57CE9DCCD7F9B1E5175 /* MainWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1428A4010334504409D6401 /* MainWindowController.swift */; };
 		C0E36B64A06FE09BF55B87AA /* MarkMessageDoneIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB137662D3DAC600C955D36 /* MarkMessageDoneIntent.swift */; };
+		C261B6B076F559CEC985FCFB /* ProjectSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D068B7C0C872CBEE80C60CB9 /* ProjectSettingsView.swift */; };
 		C3E00F27D14EA198A7029CE7 /* DesktopPanelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5C2DAC65F1EB16C5017423 /* DesktopPanelSettings.swift */; };
 		C597EEBAAAF4373EE7F54D85 /* EventsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94332B9CD417EEC812A1F43 /* EventsScreen.swift */; };
 		C69045DE3256A44939AC43A1 /* StickyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABC8FF8127AE2864BFD08BE /* StickyStore.swift */; };
@@ -110,17 +129,21 @@
 		D01C3F8225DA23A3FCD01FD6 /* VoiceFloater.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95CBB9E79FDA43E0755BF23 /* VoiceFloater.swift */; };
 		D401050CDE48DE017E2AC2F9 /* DorisWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ACC181989765CFA4AACB513 /* DorisWidgetBundle.swift */; };
 		D49E202C044EC668467ADFB2 /* doris-cli in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 8F6AF3CCAC6CF083EB1A6ECD /* doris-cli */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D52EF9B43DA5A166EF329648 /* ReviewFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E80DB727239BAA989AE84EC8 /* ReviewFormView.swift */; };
 		D86784F76ED3B75C8F690BEF /* InstallCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976C40714C85BEA58C0D7646 /* InstallCommand.swift */; };
+		D93C499C2AF20C65BB1E6629 /* NewProjectItemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BFC123B14B264059BFEE1D /* NewProjectItemSheet.swift */; };
 		D9A5A2014C165680B7BD0DA4 /* DorisCore in Frameworks */ = {isa = PBXBuildFile; productRef = 730F2C1AAAC114AFFE964277 /* DorisCore */; };
 		DC3062E4DFBF622D3BAD70ED /* DorisCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2DBDD4CD5705CFC775419428 /* DorisCore */; };
 		DD044553771393AF73EE8613 /* NoteDetailHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 502F4E727D682E231B292DEB /* NoteDetailHost.swift */; };
 		DEDAD6EE1603ABB0F65DE5FA /* TodayScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8B8DA6961CB3BF53478514 /* TodayScreen.swift */; };
 		E04B3E365C9DB9EDDA3F16B9 /* OpenBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1447CB53626E37F1DD855B25 /* OpenBarController.swift */; };
 		E0CA0E00846F392054F5E13B /* StickyWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510D9BD53CA0BA1508E78DE2 /* StickyWindowManager.swift */; };
+		E4B04988261534402F38A8CF /* ProjectDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0BEBCD8BF4EA80BCDA74 /* ProjectDetailView.swift */; };
 		E9874DBDAB1A27FE48686FCB /* SpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8853F1317B2486DAB7E291 /* SpeechRecognizer.swift */; };
 		ECE71D8218A7B7F75330A156 /* PushCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA6D6367889FF95F93F720F /* PushCommand.swift */; };
 		EDA1F10972E0C809C89C3DA5 /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 71109000BAFF694A906BECD1 /* ArgumentParser */; };
 		EDF671F1202F7239EC0D7109 /* PushNotificationIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5860F89D0929C6440DEA0036 /* PushNotificationIntent.swift */; };
+		EE1D2765DD913C91BF02CBE5 /* ProjectDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496FEFBC31195BCF9BA78ECF /* ProjectDetailScreen.swift */; };
 		EF69E97D44844A37B41713D4 /* NotchExpandedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9316D6DBC3000797FECDD49A /* NotchExpandedView.swift */; };
 		F04BF14CC0F8DBF4C69B7139 /* ExitCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5207402EE925DF6E240B5132 /* ExitCodes.swift */; };
 		F351A5EDD34E87DEF0EFC0A1 /* AnchorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED774E489BE2AD3814737812 /* AnchorState.swift */; };
@@ -161,10 +184,10 @@
 		5C16A2C635FD76D3BECAEC98 /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = Contents/Library/Helpers;
-			dstSubfolderSpec = 1;
+			dstPath = "";
+			dstSubfolderSpec = 7;
 			files = (
-				B4F1E303338C62FD603AB172 /* DorisTyping-macOS.app in Embed Dependencies */,
+				D49E202C044EC668467ADFB2 /* doris-cli in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -183,10 +206,10 @@
 		F36D91201313BB221653F206 /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 7;
+			dstPath = Contents/Library/Helpers;
+			dstSubfolderSpec = 1;
 			files = (
-				D49E202C044EC668467ADFB2 /* doris-cli in Embed Dependencies */,
+				B4F1E303338C62FD603AB172 /* DorisTyping-macOS.app in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -197,6 +220,7 @@
 		01A9CE58686CAAF9903B6EB3 /* AppLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLauncher.swift; sourceTree = "<group>"; };
 		0239401BE0698A4354F48B33 /* MenuBarAvatarWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarAvatarWindow.swift; sourceTree = "<group>"; };
 		0457AEB878C7FB706DFC7635 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		05DCD5B65F280EB272D798FF /* ReadableWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadableWidth.swift; sourceTree = "<group>"; };
 		07837622CFE1D1F865DFA163 /* ActivityRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRecorder.swift; sourceTree = "<group>"; };
 		08A3EB8E6BA34AED6B546B13 /* TypingBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingBridge.swift; sourceTree = "<group>"; };
 		0C7BCF47ED89E667C0D0787C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -212,6 +236,7 @@
 		1B5D66FCD33BC71B429C4C8F /* DorisShareExtension-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "DorisShareExtension-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		203CFD2E1C735CEEA3435589 /* Doris-macOS-dev.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Doris-macOS-dev.entitlements"; sourceTree = "<group>"; };
 		203F13FBCEF346A85F87A07F /* Info-macOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-macOS.plist"; sourceTree = "<group>"; };
+		234EE9FCF890CF77ACDF755C /* ProjectRailCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectRailCards.swift; sourceTree = "<group>"; };
 		235E4E6BF62F710B10B2A744 /* DorisWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisWidgetBundle.swift; sourceTree = "<group>"; };
 		25C8267A2810EE34195F1355 /* DorisWidget-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "DorisWidget-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		30F27EC68D68BB6CEE411278 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -220,8 +245,11 @@
 		34B6A23241EBA8A24694833B /* DorisScriptCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisScriptCommands.swift; sourceTree = "<group>"; };
 		3ACC181989765CFA4AACB513 /* DorisWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisWidgetBundle.swift; sourceTree = "<group>"; };
 		3C0A5F483ACA3F72ED343586 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		3DC7BA00567F6EFC41A75A14 /* ProjectsTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectsTabView.swift; sourceTree = "<group>"; };
 		3EBAD6C975AC7AE7F032E9F4 /* NotesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesScreen.swift; sourceTree = "<group>"; };
+		430B86EB9E2AA9C1923BCC8C /* ReviewForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewForm.swift; sourceTree = "<group>"; };
 		4739E02B1BDFA6BEFF3F866E /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		496FEFBC31195BCF9BA78ECF /* ProjectDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailScreen.swift; sourceTree = "<group>"; };
 		49787817ECF3EE4EB1D6E5CC /* DevicesCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicesCommand.swift; sourceTree = "<group>"; };
 		4ABABD988A1B81A6F7DC411C /* NotifyCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotifyCommand.swift; sourceTree = "<group>"; };
 		4C91440723FB1B496B712DB3 /* NotchStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchStats.swift; sourceTree = "<group>"; };
@@ -231,20 +259,24 @@
 		510D9BD53CA0BA1508E78DE2 /* StickyWindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickyWindowManager.swift; sourceTree = "<group>"; };
 		5207402EE925DF6E240B5132 /* ExitCodes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExitCodes.swift; sourceTree = "<group>"; };
 		533CCB069B22D182E88811A3 /* MCPCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPCatalog.swift; sourceTree = "<group>"; };
+		544D986A78AF79C01E8C7A38 /* ProjectSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSettingsScreen.swift; sourceTree = "<group>"; };
 		5616260E3BE68E019F297D88 /* DesktopPetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetController.swift; sourceTree = "<group>"; };
 		57AA392218328D9FF434AF27 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		5860F89D0929C6440DEA0036 /* PushNotificationIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationIntent.swift; sourceTree = "<group>"; };
 		5ABC8FF8127AE2864BFD08BE /* StickyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickyStore.swift; sourceTree = "<group>"; };
 		5AC3F2A4FFB36D66A3B4097B /* DorisIntentsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisIntentsBundle.swift; sourceTree = "<group>"; };
+		5E1A0BEBCD8BF4EA80BCDA74 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
 		5EE27507781E404533278576 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		5FFE8BFB4CAA1D8CE956C57D /* IPCFSEventReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPCFSEventReader.swift; sourceTree = "<group>"; };
 		64155F5EDC6DD796F45AED03 /* Doris.sdef */ = {isa = PBXFileReference; path = Doris.sdef; sourceTree = "<group>"; };
 		650013FBBD000D878E29B94F /* DorisCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DorisCore; path = packages/DorisCore; sourceTree = SOURCE_ROOT; };
 		65E36665827D1B37F2CEFBF7 /* MCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServer.swift; sourceTree = "<group>"; };
+		6750F0071552041EEF77AF86 /* PrinciplesEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinciplesEditor.swift; sourceTree = "<group>"; };
 		68A7DF1DA0D5BE2ACB2B2F1D /* DailyRitual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyRitual.swift; sourceTree = "<group>"; };
 		68DA5B4E4262C02B2CEA72DF /* AnchorAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnchorAvatarView.swift; sourceTree = "<group>"; };
 		69D39344FFE8CEDB3EBCAF47 /* Doris-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Doris-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6A8D4FCB090245F62C745832 /* AppearanceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceSettings.swift; sourceTree = "<group>"; };
+		6BC4CEB5903BD85BFAA5EB62 /* HabitDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDetailScreen.swift; sourceTree = "<group>"; };
 		6C4DE902F3C872A2FDCE137D /* DesktopPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPanelController.swift; sourceTree = "<group>"; };
 		7263649E21CCBD2C930F4317 /* NoteDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDetailScreen.swift; sourceTree = "<group>"; };
 		731C0A7D3A8391C199356BFB /* VoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSettings.swift; sourceTree = "<group>"; };
@@ -256,6 +288,7 @@
 		8440B3789E181CF97F3CF7B4 /* MainTodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTodayView.swift; sourceTree = "<group>"; };
 		84456DD8EB1EDDEC13EC70AE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8551C8092D18325AF6DBB4E7 /* DorisWidget-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "DorisWidget-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		888F94FEB5161CBBBEE17E99 /* NewProjectItemForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewProjectItemForm.swift; sourceTree = "<group>"; };
 		8F6AF3CCAC6CF083EB1A6ECD /* doris-cli */ = {isa = PBXFileReference; includeInIndex = 0; path = "doris-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
 		90FB0EBD7C42E77F8ABC3C6D /* DorisIntents-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "DorisIntents-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		91015872ECB896822F497EEC /* CodexNotifyDispatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexNotifyDispatch.swift; sourceTree = "<group>"; };
@@ -270,6 +303,8 @@
 		9ABB340E9D12DD0046C284D2 /* CalendarTimelineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTimelineScreen.swift; sourceTree = "<group>"; };
 		9BC4E4D9520090DC1F0AAF0A /* DorisIntents-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "DorisIntents-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9CCE4FF1D8E965309B159C1A /* EventsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventsWidget.swift; sourceTree = "<group>"; };
+		9D2B52F5B6070E08D430D1E3 /* ProjectTodoModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectTodoModule.swift; sourceTree = "<group>"; };
+		9E22E11D9F60E7174C5442B2 /* ProjectBacklog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectBacklog.swift; sourceTree = "<group>"; };
 		9FBB8053A703823FBC40C2D8 /* DorisApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisApp.swift; sourceTree = "<group>"; };
 		A584C5F63CBA4D5E8A7D7E6E /* DorisWidget-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DorisWidget-iOS.entitlements"; sourceTree = "<group>"; };
 		A61E213B461498BA248EB494 /* DorisWidget-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DorisWidget-macOS.entitlements"; sourceTree = "<group>"; };
@@ -279,21 +314,29 @@
 		AEB137662D3DAC600C955D36 /* MarkMessageDoneIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkMessageDoneIntent.swift; sourceTree = "<group>"; };
 		B0CD86FBE958FBDC8D1F6B9F /* SnapPreviewWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapPreviewWindow.swift; sourceTree = "<group>"; };
 		B1DCF61C45573AFCC4F934A3 /* OpenSidebarIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenSidebarIntent.swift; sourceTree = "<group>"; };
+		B338B89316FBFDBA9B5C0CF1 /* HabitDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDetailView.swift; sourceTree = "<group>"; };
 		B489FE10D147F23B18789AFF /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		B528D0DE5F7AEB0A79C79EEE /* TypingCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingCounter.swift; sourceTree = "<group>"; };
 		BB71668C471E5FF4D4AF7C06 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BC455D587B89C7FF473794D7 /* Doris-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Doris-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BEA9B7F3E7B56E2FE2927C83 /* AuthCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCommand.swift; sourceTree = "<group>"; };
 		BF3AC4D770F0C00CC464920C /* HoverTipWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverTipWindow.swift; sourceTree = "<group>"; };
+		C0476B9898162BB30A858556 /* ProjectComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectComponents.swift; sourceTree = "<group>"; };
 		C2A6BA80ED452CA7A797177E /* StatsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsScreen.swift; sourceTree = "<group>"; };
+		C301A9802DB1F30510CD85D2 /* ProjectTodayBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectTodayBlocks.swift; sourceTree = "<group>"; };
+		C78E2818218AC7509FB0E068 /* ProjectSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSupport.swift; sourceTree = "<group>"; };
 		CADB4F422ACCEE7D5C7972E5 /* AvatarSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarSettings.swift; sourceTree = "<group>"; };
 		CC6D9364F0DDD9193D0C20C8 /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
 		CE1DB98BBE156A6C003C5363 /* doris-avatar.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "doris-avatar.png"; sourceTree = "<group>"; };
+		D068B7C0C872CBEE80C60CB9 /* ProjectSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSettingsView.swift; sourceTree = "<group>"; };
 		D0ECD70CD58C18BA0CEC81EB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D1428A4010334504409D6401 /* MainWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowController.swift; sourceTree = "<group>"; };
+		D45193E7A4DD8B61AE5C3866 /* TodayProjectBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayProjectBlocks.swift; sourceTree = "<group>"; };
+		D5707191583FD7F591A1A8AA /* ProjectBacklog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectBacklog.swift; sourceTree = "<group>"; };
 		D6B5396492AF76E484A7B09C /* Doris.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Doris.swift; sourceTree = "<group>"; };
 		D6DCE206C0A324F68E28969A /* TokenSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenSummaryCard.swift; sourceTree = "<group>"; };
 		D711C527DD44237BA4A5C40D /* DorisApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DorisApp.swift; sourceTree = "<group>"; };
+		D98F41D0C656369D57F9841A /* ProjectsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectsScreen.swift; sourceTree = "<group>"; };
 		D9FAEC524DB6AA1CA56A6024 /* DorisShareExtension-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "DorisShareExtension-iOS.entitlements"; sourceTree = "<group>"; };
 		D9FD36425E135CC9E362FCB4 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		DA461842DCD0E41922F27A58 /* AvatarSnap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarSnap.swift; sourceTree = "<group>"; };
@@ -301,7 +344,9 @@
 		DCC01E241C7D49B09ED94EE2 /* CloudKitSchemaInitializer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSchemaInitializer.swift; sourceTree = "<group>"; };
 		E06A5801ADADFF5C8CC26B70 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E1F47770B8A6CBC64EF5B974 /* FocusPipWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusPipWindow.swift; sourceTree = "<group>"; };
+		E3BFC123B14B264059BFEE1D /* NewProjectItemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewProjectItemSheet.swift; sourceTree = "<group>"; };
 		E3C831EF6888C420AAC24118 /* NoteCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteCommand.swift; sourceTree = "<group>"; };
+		E80DB727239BAA989AE84EC8 /* ReviewFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFormView.swift; sourceTree = "<group>"; };
 		E8480064332E58BEA39EB96D /* AgentBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentBridge.swift; sourceTree = "<group>"; };
 		E94332B9CD417EEC812A1F43 /* EventsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventsScreen.swift; sourceTree = "<group>"; };
 		EB0CC25ABC1FEFF7EB8E7F34 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -311,6 +356,7 @@
 		EE46446FD1995C4BBCA167EC /* QuickActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActions.swift; sourceTree = "<group>"; };
 		F2A0CEF0A5026DBA42892F9F /* DorisUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DorisUI; path = packages/DorisUI; sourceTree = SOURCE_ROOT; };
 		F2BFA485D644A4DFA0211250 /* DorisCharacters */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DorisCharacters; path = packages/DorisCharacters; sourceTree = SOURCE_ROOT; };
+		F6945285E7E87968C851745D /* ProjectHabitModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectHabitModule.swift; sourceTree = "<group>"; };
 		F917FF55F7AE753CE04C0714 /* AnchorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnchorController.swift; sourceTree = "<group>"; };
 		F95CBB9E79FDA43E0755BF23 /* VoiceFloater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceFloater.swift; sourceTree = "<group>"; };
 		F9C7B70C5FCD86527B9D5FD2 /* TasksWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksWidget.swift; sourceTree = "<group>"; };
@@ -424,12 +470,14 @@
 		0CE106F7AD9579029B3D8857 /* Scenes */ = {
 			isa = PBXGroup;
 			children = (
+				D25E7D72BE46D46008A75479 /* Projects */,
 				9ABB340E9D12DD0046C284D2 /* CalendarTimelineScreen.swift */,
 				E94332B9CD417EEC812A1F43 /* EventsScreen.swift */,
 				502F4E727D682E231B292DEB /* NoteDetailHost.swift */,
 				7263649E21CCBD2C930F4317 /* NoteDetailScreen.swift */,
 				3EBAD6C975AC7AE7F032E9F4 /* NotesScreen.swift */,
 				EE46446FD1995C4BBCA167EC /* QuickActions.swift */,
+				05DCD5B65F280EB272D798FF /* ReadableWidth.swift */,
 				3C0A5F483ACA3F72ED343586 /* RootTabView.swift */,
 				0457AEB878C7FB706DFC7635 /* SettingsScreen.swift */,
 				C2A6BA80ED452CA7A797177E /* StatsScreen.swift */,
@@ -734,6 +782,7 @@
 				38EEE50D8FE5EDFBE6346142 /* FirstRun */,
 				D009A337CB1205E4BA516AF2 /* IPC */,
 				520906B3A5B29574F94B0A7C /* Notch */,
+				E4E7254B3C0F6ADC01B3B2B7 /* Projects */,
 				20E53C999CEB05428C13BC95 /* Resources */,
 				6CDCCB245A7BF7C0F83EA9DD /* Scenes */,
 				558FA949130E3E3007A7074B /* Sidebar */,
@@ -772,6 +821,23 @@
 				5FFE8BFB4CAA1D8CE956C57D /* IPCFSEventReader.swift */,
 			);
 			path = IPC;
+			sourceTree = "<group>";
+		};
+		D25E7D72BE46D46008A75479 /* Projects */ = {
+			isa = PBXGroup;
+			children = (
+				6BC4CEB5903BD85BFAA5EB62 /* HabitDetailScreen.swift */,
+				E3BFC123B14B264059BFEE1D /* NewProjectItemSheet.swift */,
+				6750F0071552041EEF77AF86 /* PrinciplesEditor.swift */,
+				D5707191583FD7F591A1A8AA /* ProjectBacklog.swift */,
+				C0476B9898162BB30A858556 /* ProjectComponents.swift */,
+				496FEFBC31195BCF9BA78ECF /* ProjectDetailScreen.swift */,
+				544D986A78AF79C01E8C7A38 /* ProjectSettingsScreen.swift */,
+				D98F41D0C656369D57F9841A /* ProjectsScreen.swift */,
+				430B86EB9E2AA9C1923BCC8C /* ReviewForm.swift */,
+				D45193E7A4DD8B61AE5C3866 /* TodayProjectBlocks.swift */,
+			);
+			path = Projects;
 			sourceTree = "<group>";
 		};
 		D40C6A9ECD4DAED8465F264B /* Products */ = {
@@ -814,6 +880,25 @@
 				603CF3A3052C809FC46BBF73 /* doris-mac */,
 			);
 			path = apps;
+			sourceTree = "<group>";
+		};
+		E4E7254B3C0F6ADC01B3B2B7 /* Projects */ = {
+			isa = PBXGroup;
+			children = (
+				B338B89316FBFDBA9B5C0CF1 /* HabitDetailView.swift */,
+				888F94FEB5161CBBBEE17E99 /* NewProjectItemForm.swift */,
+				9E22E11D9F60E7174C5442B2 /* ProjectBacklog.swift */,
+				5E1A0BEBCD8BF4EA80BCDA74 /* ProjectDetailView.swift */,
+				F6945285E7E87968C851745D /* ProjectHabitModule.swift */,
+				234EE9FCF890CF77ACDF755C /* ProjectRailCards.swift */,
+				D068B7C0C872CBEE80C60CB9 /* ProjectSettingsView.swift */,
+				3DC7BA00567F6EFC41A75A14 /* ProjectsTabView.swift */,
+				C78E2818218AC7509FB0E068 /* ProjectSupport.swift */,
+				C301A9802DB1F30510CD85D2 /* ProjectTodayBlocks.swift */,
+				9D2B52F5B6070E08D430D1E3 /* ProjectTodoModule.swift */,
+				E80DB727239BAA989AE84EC8 /* ReviewFormView.swift */,
+			);
+			path = Projects;
 			sourceTree = "<group>";
 		};
 		F3761CF5533A48FAD35C39B2 /* Sources */ = {
@@ -1179,13 +1264,24 @@
 				7B784650FD90AC6F7C0BF3C2 /* CalendarTimelineScreen.swift in Sources */,
 				4C1CEAF18F24677CAA6C453A /* DorisApp.swift in Sources */,
 				C597EEBAAAF4373EE7F54D85 /* EventsScreen.swift in Sources */,
+				90520D3B24DC4E9C44CCFCF0 /* HabitDetailScreen.swift in Sources */,
+				D93C499C2AF20C65BB1E6629 /* NewProjectItemSheet.swift in Sources */,
 				DD044553771393AF73EE8613 /* NoteDetailHost.swift in Sources */,
 				F548C0123D3DCE76BD293315 /* NoteDetailScreen.swift in Sources */,
 				585D3E3760BE6A4849A2A6D3 /* NotesScreen.swift in Sources */,
+				16CC6E82BB5177902467936F /* PrinciplesEditor.swift in Sources */,
+				4D20F9AE34BD9D92782E52F1 /* ProjectBacklog.swift in Sources */,
+				016FC4309AB36D911BC19A20 /* ProjectComponents.swift in Sources */,
+				EE1D2765DD913C91BF02CBE5 /* ProjectDetailScreen.swift in Sources */,
+				73FB3BF70D016928D5791754 /* ProjectSettingsScreen.swift in Sources */,
+				5EDBB010D8D3D47877C46DE4 /* ProjectsScreen.swift in Sources */,
 				750F55852A45365547C92B0C /* QuickActions.swift in Sources */,
+				B54EB177160E5C18A8B78B33 /* ReadableWidth.swift in Sources */,
+				6B1D78CBA1DA2F1AF7474E72 /* ReviewForm.swift in Sources */,
 				513597108B56CFB5759C787A /* RootTabView.swift in Sources */,
 				F44F0262B381BA936FD37F16 /* SettingsScreen.swift in Sources */,
 				B8EA1F1658E0AE2E1B27F770 /* StatsScreen.swift in Sources */,
+				6637498E635B013EC41300F4 /* TodayProjectBlocks.swift in Sources */,
 				DEDAD6EE1603ABB0F65DE5FA /* TodayScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1306,6 +1402,7 @@
 				75A567DCBBD5A17176094D43 /* DorisScriptCommands.swift in Sources */,
 				6058073F1675ED142AFD6CB8 /* FixNotchView.swift in Sources */,
 				33C83864611AB57E91836D38 /* FocusPipWindow.swift in Sources */,
+				6B6D71C147F03F3D9F73C7C8 /* HabitDetailView.swift in Sources */,
 				A6855D156B8AB8040C74AFD6 /* HotkeyEngine.swift in Sources */,
 				FEB790F013AFD62DCF2ADAD3 /* HoverTipWindow.swift in Sources */,
 				7650F868B576783BBDB02F79 /* IPCFSEventReader.swift in Sources */,
@@ -1316,9 +1413,20 @@
 				FCE5B30D06A345D7F7F149AD /* MainWindowView.swift in Sources */,
 				0276201793723147DB5833A9 /* MeetingDetector.swift in Sources */,
 				7FD008279B8E6C17E1FF1A8E /* MenuBarAvatarWindow.swift in Sources */,
+				68AC92E909044DE243D407B8 /* NewProjectItemForm.swift in Sources */,
 				EF69E97D44844A37B41713D4 /* NotchExpandedView.swift in Sources */,
 				BC6F91BAC335D2143B842940 /* NotchStats.swift in Sources */,
 				E04B3E365C9DB9EDDA3F16B9 /* OpenBarController.swift in Sources */,
+				0B37A3838C13B9AA24C06F5E /* ProjectBacklog.swift in Sources */,
+				E4B04988261534402F38A8CF /* ProjectDetailView.swift in Sources */,
+				829EB06BAB50A765993D0C87 /* ProjectHabitModule.swift in Sources */,
+				A649DA6E60EB290ABEA8B75D /* ProjectRailCards.swift in Sources */,
+				C261B6B076F559CEC985FCFB /* ProjectSettingsView.swift in Sources */,
+				2D15E1A304D84B0B6FE5A284 /* ProjectSupport.swift in Sources */,
+				497B054F9FF773A28F2EFF64 /* ProjectTodayBlocks.swift in Sources */,
+				6C134BA0E0BF129F028337B9 /* ProjectTodoModule.swift in Sources */,
+				5ABF060894FCCB0856DBEBE6 /* ProjectsTabView.swift in Sources */,
+				D52EF9B43DA5A166EF329648 /* ReviewFormView.swift in Sources */,
 				4D1DACEE3B5F8E6A874A90A7 /* SettingsView.swift in Sources */,
 				7955A88D3B0E011532D4A845 /* SettingsWindow.swift in Sources */,
 				434DB57A49A8B0D99FDC2FC4 /* SidebarController.swift in Sources */,
@@ -1363,14 +1471,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-ios/DorisWidget-iOS/DorisWidget-iOS.entitlements";
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				INFOPLIST_FILE = "apps/doris-ios/DorisWidget-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.ios.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1448,14 +1556,14 @@
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-mac/DorisTyping/DorisTyping.entitlements";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 53;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "apps/doris-mac/DorisTyping/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.typing;
 				PRODUCT_NAME = DorisTyping;
@@ -1532,14 +1640,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-ios/DorisWidget-iOS/DorisWidget-iOS.entitlements";
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				INFOPLIST_FILE = "apps/doris-ios/DorisWidget-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.ios.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1575,14 +1683,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-mac/Doris-macOS/Doris-macOS.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 53;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "apps/doris-mac/Doris-macOS/Resources/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris;
 				PRODUCT_NAME = Doris;
 				SDKROOT = macosx;
@@ -1628,13 +1736,13 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-ios/Doris-iOS/Doris-iOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				INFOPLIST_FILE = "apps/doris-ios/Doris-iOS/Resources/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.ios;
 				PRODUCT_NAME = Doris;
 				SDKROOT = iphoneos;
@@ -1649,13 +1757,13 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-ios/Doris-iOS/Doris-iOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				INFOPLIST_FILE = "apps/doris-ios/Doris-iOS/Resources/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.ios;
 				PRODUCT_NAME = Doris;
 				SDKROOT = iphoneos;
@@ -1763,14 +1871,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-mac/Doris-macOS/Doris-macOS.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 53;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "apps/doris-mac/Doris-macOS/Resources/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris;
 				PRODUCT_NAME = Doris;
 				SDKROOT = macosx;
@@ -1784,14 +1892,14 @@
 				CODE_SIGN_ENTITLEMENTS = "apps/doris-mac/DorisTyping/DorisTyping.entitlements";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 53;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "apps/doris-mac/DorisTyping/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.14.6;
+				MARKETING_VERSION = 1.15.0;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gavin.doris.typing;
 				PRODUCT_NAME = DorisTyping;

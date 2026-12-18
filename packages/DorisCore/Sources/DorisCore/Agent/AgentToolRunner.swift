@@ -294,9 +294,12 @@ public final class AgentToolRunner {
 
     // MARK: - Lookup
 
-    /// Notes on the user's lists: not trashed, not archived.
+    /// Notes on the user's lists: not trashed, not archived, and listed as
+    /// tasks (no habits, no undated project to-dos — those stay private to
+    /// their project).
     private func liveNotes() throws -> [Note] {
         try context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt == nil && !$0.archived }))
+            .listedAsTasks()
     }
 
     /// By full id, or by a unique prefix of at least 6 characters.

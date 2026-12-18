@@ -6,6 +6,50 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
+## 1.15.0 — 2026-12-17
+
+macOS and iOS together, both 1.15.0 (Mac 53, iOS 54).
+
+### New
+
+- **项目.** A project groups up to four modules, each optional (at least
+  one stays on): 待办, 习惯, 复盘 and 原则. Mac: a 项目 tab in the main
+  window plus blocks in 今日 / the notch popup. iPhone: a new 项目 tab
+  (third), plus blocks on 今日.
+  - **待办**: a project's to-dos, in sections, with sub-tasks exactly like
+    a normal task. An undated one stays inside the project; give it a date
+    (排期) and it joins the 待办 list carrying a project tag that opens the
+    project. The 待办 list gets a 「项目 · N 条未排期」 entry that lists the
+    undated ones per project.
+  - **习惯**: per-day items, kept apart from to-dos (they never show in the
+    待办 list). Four kinds: 每天 (streak), 每周 N 次, 遇到时 (did / didn't
+    when it came up) and 守住 (days kept). Today shows 「今日习惯」 with a
+    ring per habit and the 遇到时 ones as chips; each habit has a detail page
+    with its history.
+  - **复盘**: a short evening form per project — check questions, 1–5 score
+    questions and a free-text box, all editable. Today shows 「今晚复盘」
+    from the reminder time; an optional local notification reminds you.
+  - **原则**: a list of principles; one per day rotates on Today. A daily
+    push is available and off by default.
+  - Mac: project blocks can hide during meetings and screen sharing (设置 → 项目).
+  - Sync: projects reuse the synced `Folder` model (new optional fields);
+    habit marks and reviews are two new synced models, `HabitCheck` and
+    `ReviewEntry`. MCP `list_tasks` follows the same listing rule as the
+    apps (no habits, no undated project to-dos).
+- **iPad landscape.** All orientations; 待办 becomes a split view on wide
+  screens, and Today, the note detail, Stats, Events, Settings and the
+  calendar keep a readable column instead of stretching edge to edge.
+
+### Fixed
+
+- **Mac: right-clicking a task's title opens Doris's own menu** again,
+  not the text field's Cut/Copy/Paste menu.
+- **Taps above the pinned cards on Today could be swallowed.** The pinned
+  grid's drop catcher reaches 600pt past the grid; it now only takes
+  touches while a card is being dragged.
+
+---
+
 ## 1.14.6 — 2026-12-01
 
 macOS and iOS together, both 1.14.6 (Mac 52, iOS 53).
