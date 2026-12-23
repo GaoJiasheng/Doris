@@ -11,10 +11,38 @@ import DorisUI
 /// gradient (dark / light), no vibrancy, no HUD chrome. The previous
 /// `.hudWindow` style mask is what gave the window that frosted-glass /
 /// dark translucent look the user complained about.
+/// A settings section that can be opened directly — from the pages' guide
+/// hints and from `doris://settings/<section>` links (the website's guide).
+enum SettingsSection: String {
+    case integrations, agents
+
+    init?(path: String) {
+        let key = path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+        switch key {
+        case "integrations", "notifications", "hooks": self = .integrations
+        case "agents", "mcp": self = .agents
+        default: return nil
+        }
+    }
+}
+
+/// The section the settings window should scroll to next.
+final class SettingsFocus: ObservableObject {
+    static let shared = SettingsFocus()
+    @Published var target: SettingsSection?
+}
+
 @MainActor
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
     private var window: NSPanel?
+
+    /// Open settings scrolled to `section`.
+    func show(section: SettingsSection) {
+        show()
+        // After the window (and its scroll view) is up.
+        DispatchQueue.main.async { SettingsFocus.shared.target = section }
+    }
 
     func show() {
         if let existing = window {
@@ -140,8 +168,12 @@ private struct AppearanceSettingsView: View {
     @State private var copiedAgentConfig = false
     /// A register / unregister that failed, shown instead of failing silently.
     @State private var integrationError: String?
+    @ObservedObject private var focus = SettingsFocus.shared
+    /// The section just jumped to, briefly highlighted.
+    @State private var highlighted: SettingsSection?
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             // Order: theme / language / appearance are the everyday
             // tweaks at the top. Integrations / Voice / Sync sit at
@@ -162,8 +194,12 @@ private struct AppearanceSettingsView: View {
                 NotchStatsSettingsSection()
                 Divider().overlay(Color.primary.opacity(0.08))
                 integrationsSection
+                    .id(SettingsSection.integrations)
+                    .modifier(FocusHighlight(on: highlighted == .integrations))
                 Divider().overlay(Color.primary.opacity(0.08))
                 agentsSection
+                    .id(SettingsSection.agents)
+                    .modifier(FocusHighlight(on: highlighted == .agents))
                 Divider().overlay(Color.primary.opacity(0.08))
                 voiceSection
                 Divider().overlay(Color.primary.opacity(0.08))
@@ -177,6 +213,16 @@ private struct AppearanceSettingsView: View {
             .padding(.vertical, 6)
         }
         .scrollContentBackground(.hidden)
+        .onChange(of: focus.target) { _, target in
+            guard let target else { return }
+            withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(target, anchor: .top) }
+            highlighted = target
+            focus.target = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                withAnimation(.easeOut(duration: 0.5)) { if highlighted == target { highlighted = nil } }
+            }
+        }
+        }
         // Re-poll provider statuses every time the panel appears so
         // the user sees fresh "已注册" / "未注册" pills (e.g. after
         // editing ~/.claude/settings.json by hand outside Doris).
@@ -258,6 +304,7 @@ private struct AppearanceSettingsView: View {
                         .scaleEffect(0.7)
                 }
                 Spacer()
+                GuideLink(topic: .events)
             }
             Text(L(
                 "Route task-completion notifications from Claude Code and Codex through Doris instead of the system Notification Center.",
@@ -281,12 +328,16 @@ private struct AppearanceSettingsView: View {
     /// this Mac, and decide what they may do.
     private var agentsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Agents (MCP)", "Agent 接入(MCP)"))
-                .font(.headline)
-                .foregroundStyle(.primary)
+            HStack {
+                Text(L("Agents (MCP)", "Agent 接入(MCP)"))
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Spacer()
+                GuideLink(topic: .todos)
+            }
             Text(L(
-                "Let AI agents on this Mac read and update your tasks — \"add a to-do\", \"what's left today\", ticking off steps as they work. Nothing can be deleted, and every change shows in the notch.",
-                "让这台 Mac 上的 AI agent 读写你的任务：「记一个待办」「今天还剩什么」，边干活边勾掉步骤。不能删除任何东西，每次改动都会在刘海提示。"
+                "Let AI agents on this Mac read and update your tasks and projects — \"add a to-do\", \"what's left today\", \"start a project for the move\", ticking off steps as they work. Nothing can be deleted, and every change shows in the notch.",
+                "让这台 Mac 上的 AI agent 读写你的待办和项目：「记一个待办」「今天还剩什么」「建个搬家项目」，边干活边勾掉步骤。不能删除任何东西，每次改动都会在刘海提示。"
             ))
             .font(.caption)
             .foregroundStyle(.primary.opacity(0.6))
@@ -992,5 +1043,19 @@ private struct SyncNowRow: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             isSyncing = false
         }
+    }
+}
+
+/// A soft tint behind a section that was just jumped to.
+private struct FocusHighlight: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(CyberPalette.neonCyan.opacity(on ? 0.10 : 0))
+                    .padding(.horizontal, -8)
+            )
     }
 }

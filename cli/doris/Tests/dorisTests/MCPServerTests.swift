@@ -45,7 +45,7 @@ final class MCPServerTests: XCTestCase {
         }
         // The manual stays small: it rides along in every conversation.
         let size = try JSONSerialization.data(withJSONObject: tools).count + MCPCatalog.instructions.utf8.count
-        XCTAssertLessThan(size, 9_000, "tool descriptions + instructions grew to \(size) bytes")
+        XCTAssertLessThan(size, 10_000, "tool descriptions + instructions grew to \(size) bytes")
     }
 
     func testToolCallsGoToTheBackendWithTheClientName() async throws {

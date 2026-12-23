@@ -198,6 +198,7 @@
     <a href="/" class="brand"><img src="/assets/app-icon.png" alt=""><span>DORIS</span></a>
     <div class="nav-links">
       <a href="/" data-zh="首页" data-en="Home"></a>
+      <a href="/guide" data-zh="接入手册" data-en="Guide"></a>
       <a href="https://github.com/GaoJiasheng/Doris/releases" data-zh="全部下载" data-en="All downloads"></a>
     </div>
     <button class="lang" id="lang" type="button">EN</button>
@@ -246,6 +247,18 @@
   // `gh: true` for versions with a GitHub release (1.8.0 onward).
   // ---------------------------------------------------------------------
   const RELEASES = [
+    { v: "1.15.1", date: "2026-12-23", gh: true,
+      zh: { title: "今日页的「项目进展」;agent 能建项目了;新的接入手册",
+        new: [
+          ["今日页多了「项目进展」。", "每个项目一张小卡片,按项目的主模块显示:待办型看完成度和各分区进度,习惯型看连续天数和最近 7 天打卡,复盘型看最近得分和 7 天得分。最下面一行说今天还要做什么:过期和今天到期的待办、下一步、没打卡的习惯、几点复盘;全做完了卡片会变淡。今天有事的项目排在前面,最多显示 4 个,整块可以折叠。Mac 主窗口是卡片,iPhone 是列表。"],
+          ["让 agent 帮你建项目。", "接了 Doris 的 Claude Code、Codex 现在可以新建项目(可以带分区和原则),把待办加到指定项目和分区里,也能查某个项目还有哪些没排期。比如说「建一个搬家项目,分打包和手续两块」。已经接入的不用重接,升级后新开会话就行。"],
+          ["接入手册。", "官网新增接入手册(doris.gavin.pub/guide):一键接入、对 agent 怎么说、其他客户端的手动配置、事件通知和常见问题。App 里每个页面底部有一行不显眼的提示链到这里,Mac 上还能一键打开对应的设置;不想看可以点 × 关掉。"] ] },
+      en: { title: "Project snapshots on Today; agents can start projects; a new setup guide",
+        new: [
+          ["Project snapshots on Today.", "One small card per project, led by its main module: to-do projects show % done and progress per section, habit projects their streak and last seven days, review projects their latest score and a week of scores. The last line says what's left today: overdue and due to-dos, the next step, habits not checked yet, review time. When it's all done the card dims. Projects with something due come first; up to four show, and the block folds away. Cards on the Mac, rows on the iPhone."],
+          ["Agents can start projects.", "Claude Code and Codex, once connected, can create a project (with sections and principles), add to-dos to a given project and section, and list what's still unscheduled in one. Try “start a Move project with Packing and Paperwork sections”. Already connected? Just update and start a new session."],
+          ["A setup guide.", "The site has a new guide at doris.gavin.pub/guide: one-click setup, what to say to an agent, manual config for other clients, notifications and an FAQ. Every page in the apps has a quiet one-line hint linking to it — on the Mac with a button straight to the right settings — and an × to hide it."] ] } },
+
     { v: "1.15.0", date: "2026-12-17", gh: true,
       zh: { title: "新功能「项目」:待办、习惯、复盘、原则放在一起;iPad 支持横屏",
         new: [

@@ -57,6 +57,10 @@ struct RootTabView: View {
             .onReceive(NotificationCenter.default.publisher(for: .dorisProjectTagTapped)) { note in
                 if let id = note.object as? UUID { projectRouter.open(id) }
             }
+            // Today's 项目进展 "all" link.
+            .onReceive(NotificationCenter.default.publisher(for: .dorisProjectsTabRequested)) { _ in
+                selection = .projects
+            }
             .onOpenURL { url in
                 guard let action = QuickAction(url: url) else { return }
                 showingFocus = false

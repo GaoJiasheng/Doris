@@ -199,11 +199,18 @@ struct TodayScreen: View {
                         }
                     }
 
+                    // ── Block 4: 项目进展 ─────────────────────────────────
+                    TodayProjectSnapshots(projects: projects, checks: habitChecks, reviews: reviews,
+                                          layout: hSize == .regular ? .cards : .rows)
+
                     // Empty state (no pinned, no calendar)
                     if regularPinnedNotes.isEmpty && longTermNotes.isEmpty && calendarNotes.isEmpty
                         && todayHabits.isEmpty {
                         emptyState
                     }
+
+                    GuideHint(topic: .today)
+                        .padding(.top, 10)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)

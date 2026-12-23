@@ -84,7 +84,7 @@ final class DorisAppDelegate: NSObject, NSApplicationDelegate {
             // An agent's change gets the same follow-up as an edit by hand:
             // its due-date reminder is (re)scheduled or cleared.
             router.onAgentChanges = { changes in
-                for c in changes {
+                for c in changes where !c.isProject {
                     if let due = c.dueDate, c.kind != .archived {
                         DueDateNotifier.schedule(noteID: c.noteID, title: c.title, dueDate: due, done: c.done)
                     } else {
@@ -315,6 +315,14 @@ final class DorisAppDelegate: NSObject, NSApplicationDelegate {
             switch url.host {
             case "notify":
                 handleNotifyURL(url)
+            case "settings":
+                // doris://settings/agents, doris://settings/integrations —
+                // linked from the website's guide.
+                if let section = SettingsSection(path: url.path) {
+                    SettingsWindowController.shared.show(section: section)
+                } else {
+                    SettingsWindowController.shared.show()
+                }
             default:
                 // Other doris:// routes (note/<id>, intent/<name>, main,
                 // new-note, sync) are handled by SwiftUI .onOpenURL

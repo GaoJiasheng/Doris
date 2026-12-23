@@ -141,6 +141,11 @@ struct MainWindowView: View {
             guard let id = note.object as? UUID else { return }
             openProject(id)
         }
+        // Today's 项目进展 "all" link → the 项目 tab as it was.
+        .onReceive(NotificationCenter.default.publisher(for: .dorisProjectsTabRequested)) { _ in
+            editingNote = nil
+            tab = .projects
+        }
         // "Open this project" from outside the window (desktop card, the
         // Today blocks). Published values replay on subscribe, so a window
         // created by the request still sees it.
@@ -368,8 +373,11 @@ private struct MainEventsList: View {
                 emptyState
                     .padding(.top, 80)
             } else {
-                DayCollapsibleEventList(today: todayMessages) { m in
-                    EventRow(message: m)
+                VStack(spacing: 14) {
+                    GuideHint(topic: .events) { SettingsWindowController.shared.show(section: .integrations) }
+                    DayCollapsibleEventList(today: todayMessages) { m in
+                        EventRow(message: m)
+                    }
                 }
                 .padding(20)
             }
@@ -396,6 +404,16 @@ private struct MainEventsList: View {
                 .font(.caption)
                 .foregroundStyle(.primary.opacity(0.5))
                 .multilineTextAlignment(.center)
+            HStack(spacing: 14) {
+                Button(L("Connect Claude Code / Codex", "一键接入 Claude Code / Codex")) {
+                    SettingsWindowController.shared.show(section: .integrations)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(CyberPalette.neonCyan.opacity(0.85))
+                .controlSize(.small)
+                GuideLink(topic: .events)
+            }
+            .padding(.top, 10)
         }
     }
 }
@@ -766,6 +784,8 @@ private struct MainNotesList: View {
                     }
                     if filter == .active {
                         addQuickButton.padding(.top, 12)
+                        GuideHint(topic: .todos) { SettingsWindowController.shared.show(section: .agents) }
+                            .padding(.top, 28)
                     }
                 }
                 .padding(.horizontal, 16)

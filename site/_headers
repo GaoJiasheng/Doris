@@ -26,3 +26,9 @@
 
 /changelog.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/guide
+  Cache-Control: public, max-age=0, must-revalidate
+
+/guide.html
+  Cache-Control: public, max-age=0, must-revalidate

@@ -6,6 +6,38 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
+## 1.15.1 — 2026-12-23
+
+macOS and iOS together, both 1.15.1 (Mac 54, iOS 55). No CloudKit schema change.
+
+### New
+
+- **今日 → 项目进展.** One snapshot per project below today's tasks (Mac main
+  window: cards; iPhone: rows; iPad: cards). Each leads with the project's
+  main module — the first of 待办 / 习惯 / 复盘 / 原则 that has content:
+  to-dos show % done and a bar split by section, habits the best streak and
+  a seven-day strip, review the latest score (out of 10) and seven days of
+  score bars, principles today's line. One "today" line sums up what the
+  project still asks for today (overdue / due today / next step, habits
+  left, review time); when it's all done the card dims. Projects with
+  something open today come first; at most four, the rest behind "还有 N
+  个项目". The block folds to one line (remembered per device) and hides
+  with the other project blocks during meetings on the Mac. Logic lives in
+  `ProjectSnapshot` (DorisCore), views in DorisUI.
+- **MCP: projects.** New `list_projects` and `create_project` (modules,
+  sections, principles); `create_task` / `update_task` take `project` and
+  `section` (`project: "none"` takes a to-do out); `list_tasks` takes a
+  `project` filter that includes undated to-dos. The notch announces a new
+  project. The CLAUDE.md / AGENTS.md hint now mentions projects.
+- **Connection guide.** A new page on the site, `/guide`: one-click setup,
+  what to say to an agent for to-dos and projects, manual config for other
+  clients, notifications, where stats come from, FAQ. Every page in the
+  apps carries a quiet one-line hint linking to it (dismissable); on the
+  Mac it has a 「去接入」 button that opens Settings scrolled to the right
+  section. The Events empty state gets a one-click button.
+- `doris://settings/agents` and `doris://settings/integrations` open those
+  Settings sections (used by the guide).
+
 ## 1.15.0 — 2026-12-17
 
 macOS and iOS together, both 1.15.0 (Mac 53, iOS 54).

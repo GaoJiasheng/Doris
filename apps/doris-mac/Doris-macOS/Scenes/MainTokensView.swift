@@ -18,6 +18,7 @@ struct MainTokensView: View {
                 } else {
                     unavailable
                 }
+                GuideHint(topic: .stats)
             }
             .padding(20)
         }

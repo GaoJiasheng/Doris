@@ -29,6 +29,8 @@ public struct AgentChange: Sendable, Equatable {
     public let title: String
     public let dueDate: Date?
     public let done: Bool
+    /// A project rather than a task (`noteID` is then the project's id).
+    public var isProject: Bool = false
 }
 
 public struct AgentToolOutcome {
@@ -89,6 +91,8 @@ public final class AgentToolRunner {
             case .checkItem: return try checkItem(args, now: now)
             case .completeTask: return try completeTask(args, now: now)
             case .archiveTask: return try archiveTask(args, now: now)
+            case .listProjects: return try listProjects(args, now: now)
+            case .createProject: return try createProject(args, now: now)
             }
         } catch let error as AgentToolError {
             return .error(error.message)
@@ -108,7 +112,10 @@ public final class AgentToolRunner {
         let limit = min(max(try args.int("limit") ?? 30, 1), 100)
         let query = try args.string("query")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
-        var notes = try liveNotes()
+        let project = try args.string("project").map { try findProject($0, includeArchived: true) }
+        // A project's own list includes its undated to-dos, which the
+        // ordinary lists leave out.
+        var notes = try project.map { $0.todos } ?? liveNotes()
         switch view {
         case "today":
             notes = notes.filter { !$0.isCompleted && ($0.isOverdue(now: now, calendar: calendar)
@@ -143,6 +150,7 @@ public final class AgentToolRunner {
             "tasks": notes.prefix(limit).map { summary($0, now: now) },
         ]
         if !query.isEmpty { out["query"] = query }
+        if let project { out["project"] = project.name }
         if notes.count > limit {
             out["more"] = "\(notes.count - limit) more not shown — narrow with `query` or raise `limit`."
         }
@@ -162,6 +170,11 @@ public final class AgentToolRunner {
         guard items.count <= 100 else { throw AgentToolError("At most 100 `items` per task.") }
         let due = try args.string("due").flatMap { try parseDue($0, now: now, allowNone: false) }
         let pinned = try args.bool("pinned") ?? false
+        let project = try args.string("project").map { try findProject($0, includeArchived: false) }
+        let section = try args.string("section")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !section.isEmpty && project == nil {
+            throw AgentToolError("`section` needs `project` — sections belong to a project.")
+        }
 
         // A retry of a call that actually went through.
         let key = title.lowercased()
@@ -182,10 +195,43 @@ public final class AgentToolRunner {
                         pinned: pinned,
                         dueDate: due)
         context.insert(note)
+        var remarks: [String] = []
+        if let project {
+            remarks += place(note, in: project, section: section)
+        }
         try context.save()
-        var outcome = reply(["today": todayLine(now), "created": full(note, now: now)])
+        var out: [String: Any] = ["today": todayLine(now), "created": full(note, now: now)]
+        if !remarks.isEmpty { out["note"] = remarks.joined(separator: " ") }
+        var outcome = reply(out)
         outcome.changes = [change(.created, note)]
         return outcome
+    }
+
+    /// Files a to-do under a project (and a section of it), switching the
+    /// project's to-do module on and adding the section if need be.
+    /// Returns what the agent should be told.
+    private func place(_ note: Note, in project: Folder, section: String) -> [String] {
+        var remarks: [String] = []
+        note.folder = project
+        note.itemKindRaw = ProjectItemKind.todo.rawValue
+        if !project.todosEnabled {
+            project.todosEnabled = true
+            remarks.append("The project's to-do module was off; Doris switched it on.")
+        }
+        if !section.isEmpty {
+            if let existing = project.sections.first(where: { $0.caseInsensitiveCompare(section) == .orderedSame }) {
+                note.projectSection = existing
+            } else {
+                project.sections = project.sections + [section]
+                note.projectSection = section
+                remarks.append("Added the section \"\(section)\" to the project.")
+            }
+        }
+        project.updatedAt = Date()
+        if note.dueDate == nil {
+            remarks.append("It has no due day, so it stays inside the project and isn't on the user's to-do list yet; give it a `due` to put it there.")
+        }
+        return remarks
     }
 
     private func updateTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
@@ -222,12 +268,31 @@ public final class AgentToolRunner {
             note.longTerm = false
             touched = true
         }
+        var remarks: [String] = []
+        let section = try args.string("section")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let raw = try args.string("project") {
+            if raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "none" {
+                note.folder = nil
+                note.projectSection = ""
+            } else {
+                remarks += place(note, in: try findProject(raw, includeArchived: false), section: section ?? "")
+            }
+            touched = true
+        } else if let section {
+            guard let project = note.project else {
+                throw AgentToolError("This task isn't in a project, so it has no sections. Pass `project` too.")
+            }
+            if section.isEmpty { note.projectSection = "" } else { remarks += place(note, in: project, section: section) }
+            touched = true
+        }
         guard touched else {
-            throw AgentToolError("Nothing to change — pass at least one of title, append_notes, add_items, due, pinned.")
+            throw AgentToolError("Nothing to change — pass at least one of title, append_notes, add_items, due, pinned, project, section.")
         }
         note.touch()
         try context.save()
-        var outcome = reply(["today": todayLine(now), "updated": full(note, now: now)])
+        var updated: [String: Any] = ["today": todayLine(now), "updated": full(note, now: now)]
+        if !remarks.isEmpty { updated["note"] = remarks.joined(separator: " ") }
+        var outcome = reply(updated)
         outcome.changes = [change(.updated, note)]
         return outcome
     }
@@ -292,6 +357,108 @@ public final class AgentToolRunner {
         return outcome
     }
 
+    // MARK: - Projects
+
+    private static let moduleNames = ["todos", "habits", "review", "principles"]
+
+    private func listProjects(_ args: Args, now: Date) throws -> AgentToolOutcome {
+        let includeArchived = try args.bool("include_archived") ?? false
+        let projects = try allProjects().filter { includeArchived || $0.archivedAt == nil }
+        return reply([
+            "today": todayLine(now),
+            "total": projects.count,
+            "projects": projects.map { projectSummary($0) },
+        ])
+    }
+
+    private func createProject(_ args: Args, now: Date) throws -> AgentToolOutcome {
+        let name = try args.requiredString("name").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count <= 100 else { throw AgentToolError("`name` is too long — keep it under 100 characters.") }
+        var modules = Set((try args.strings("modules") ?? ["todos"]).map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
+        if let bad = modules.first(where: { !Self.moduleNames.contains($0) }) {
+            throw AgentToolError("Unknown module \"\(bad)\". `modules` can hold \(Self.moduleNames.joined(separator: ", ")).")
+        }
+        let sections = (try args.strings("sections") ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let principles = (try args.strings("principles") ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if !principles.isEmpty { modules.insert("principles") }
+        if modules.isEmpty { modules = ["todos"] }
+
+        let existing = try allProjects()
+        if let same = existing.first(where: { $0.isLiveProject && $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            return reply([
+                "today": todayLine(now),
+                "project": projectSummary(same),
+                "note": "A project with this name already exists, so Doris returned it instead of adding another.",
+            ])
+        }
+        let folders = try context.fetch(FetchDescriptor<Folder>())
+        let position = (folders.map(\.position).max() ?? -1) + 1
+        let colors = ProjectPalette.colors
+        let project = Folder.newProject(name: name, colorHex: colors[existing.count % colors.count], position: position)
+        project.todosEnabled = modules.contains("todos")
+        project.habitsEnabled = modules.contains("habits")
+        project.reviewEnabled = modules.contains("review")
+        project.principlesEnabled = modules.contains("principles")
+        if project.reviewEnabled { project.reviewQuestions = Folder.defaultReviewQuestions }
+        project.sections = sections
+        project.principles = principles
+        context.insert(project)
+        try context.save()
+        var outcome = reply(["today": todayLine(now), "created": projectSummary(project)])
+        outcome.changes = [AgentChange(kind: .created, noteID: project.id, title: project.name,
+                                       dueDate: nil, done: false, isProject: true)]
+        return outcome
+    }
+
+    private func projectSummary(_ p: Folder) -> [String: Any] {
+        var modules: [String] = []
+        if p.todosEnabled { modules.append("todos") }
+        if p.habitsEnabled { modules.append("habits") }
+        if p.reviewEnabled { modules.append("review") }
+        if p.principlesEnabled { modules.append("principles") }
+        let todos = p.todos
+        var d: [String: Any] = [
+            "id": p.id.uuidString,
+            "name": p.name,
+            "modules": modules,
+            "open_todos": todos.filter { !$0.isCompleted }.count,
+            "undated_todos": todos.filter { !$0.isCompleted && $0.dueDate == nil }.count,
+        ]
+        if !p.sections.isEmpty { d["sections"] = p.sections }
+        if p.habitsEnabled { d["habits"] = p.habits.map(\.title) }
+        if p.principlesEnabled && !p.principles.isEmpty { d["principles"] = p.principles }
+        if p.archivedAt != nil { d["archived"] = true }
+        return d
+    }
+
+    private func allProjects() throws -> [Folder] {
+        try context.fetch(FetchDescriptor<Folder>(predicate: #Predicate { $0.isProject },
+                                                  sortBy: [SortDescriptor(\.position)]))
+            .filter { $0.deletedAt == nil }
+    }
+
+    /// By id, a unique id prefix (6+ characters), the exact name, or a
+    /// name that only one project contains.
+    private func findProject(_ raw: String, includeArchived: Bool) throws -> Folder {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let projects = try allProjects().filter { includeArchived || $0.archivedAt == nil }
+        if let id = UUID(uuidString: text), let p = projects.first(where: { $0.id == id }) { return p }
+        if text.count >= 6 {
+            let hits = projects.filter { $0.id.uuidString.lowercased().hasPrefix(text.lowercased()) }
+            if hits.count == 1 { return hits[0] }
+        }
+        if let p = projects.first(where: { $0.name.caseInsensitiveCompare(text) == .orderedSame }) { return p }
+        let partial = projects.filter { $0.name.localizedCaseInsensitiveContains(text) }
+        if partial.count == 1 { return partial[0] }
+        let names = projects.map { "\"\($0.name)\"" }.joined(separator: ", ")
+        if partial.count > 1 {
+            throw AgentToolError("More than one project matches \"\(text)\": \(partial.map { "\"\($0.name)\"" }.joined(separator: ", ")). Pass the full name or id.")
+        }
+        throw AgentToolError(projects.isEmpty
+            ? "There are no projects yet. Create one with create_project."
+            : "No project called \"\(text)\". The user's projects: \(names). Use list_projects for ids.")
+    }
+
     // MARK: - Lookup
 
     /// Notes on the user's lists: not trashed, not archived, and listed as
@@ -302,8 +469,17 @@ public final class AgentToolRunner {
             .listedAsTasks()
     }
 
-    /// By full id, or by a unique prefix of at least 6 characters.
+    /// By full id, or by a unique prefix of at least 6 characters. Habits
+    /// aren't tasks, and these tools don't change them.
     private func findNote(_ raw: String) throws -> Note {
+        let note = try findAnyNote(raw)
+        if note.isHabit {
+            throw AgentToolError("\"\(note.title)\" is a habit in a project, not a task; these tools don't change habits.")
+        }
+        return note
+    }
+
+    private func findAnyNote(_ raw: String) throws -> Note {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if let id = UUID(uuidString: text) {
             var fd = FetchDescriptor<Note>(predicate: #Predicate { $0.id == id && $0.deletedAt == nil })
@@ -332,6 +508,11 @@ public final class AgentToolRunner {
         if note.isCompleted { d["done"] = true }
         let items = AgentTaskBody.items(in: note.bodyMarkdown)
         if !items.isEmpty { d["checklist"] = "\(items.filter(\.done).count)/\(items.count)" }
+        if let p = note.project {
+            d["project"] = p.name
+            if !note.projectSection.isEmpty { d["section"] = note.projectSection }
+            if note.dueDate == nil { d["in_todo_list"] = false }
+        }
         return d
     }
 

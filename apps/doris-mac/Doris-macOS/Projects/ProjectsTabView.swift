@@ -228,6 +228,13 @@ struct ProjectsTabView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 340)
             NeonButton(title: L("New project", "新建项目"), symbol: "plus", filled: true) { creating = true }
+            HStack(spacing: 4) {
+                Text(L("Or ask your agent: \"start a project for…\"", "也可以让 agent 来建：「帮我建个……项目」"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.primary.opacity(0.45))
+                GuideLink(topic: .projects)
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

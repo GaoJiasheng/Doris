@@ -39,6 +39,9 @@ struct EventsScreen: View {
                     emptyState
                         .padding(.top, 80)
                 } else {
+                    GuideHint(topic: .events)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 10)
                     DayCollapsibleEventList(today: todayMessages) { m in
                         EventRow(message: m)
                             .contextMenu {
@@ -103,6 +106,13 @@ struct EventsScreen: View {
             Text(L("Pull down to sync now.", "下拉以立即同步。"))
                 .font(.caption)
                 .foregroundStyle(.primary.opacity(0.45))
+            Text(GuideTopic.events.line)
+                .font(.caption)
+                .foregroundStyle(.primary.opacity(0.45))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+                .padding(.top, 8)
+            GuideLink(topic: .events)
         }
     }
 }

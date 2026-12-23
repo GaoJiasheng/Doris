@@ -235,6 +235,12 @@ struct NotesScreen: View {
                     noteListRow(for: n)
                 }
             }
+            if searchText.isEmpty {
+                GuideHint(topic: .todos)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 24, leading: 14, bottom: 12, trailing: 14))
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

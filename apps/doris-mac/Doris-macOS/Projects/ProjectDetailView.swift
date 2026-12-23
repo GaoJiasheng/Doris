@@ -111,6 +111,7 @@ struct ProjectDetailView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if hasMain { mainColumn }
                     if hasRail { railColumn }
+                    if !hasMain { guideHint }
                 }
                 .padding(.horizontal, 22)
                 .padding(.bottom, 24)
@@ -126,7 +127,13 @@ struct ProjectDetailView: View {
             if project.habitsEnabled {
                 ProjectHabitModule(project: project) { page = .habit($0) }
             }
+            guideHint
         }
+    }
+
+    private var guideHint: some View {
+        GuideHint(topic: .projects) { SettingsWindowController.shared.show(section: .agents) }
+            .padding(.top, 8)
     }
 
     private var railColumn: some View {

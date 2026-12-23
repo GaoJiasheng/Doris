@@ -51,6 +51,8 @@ struct ProjectsScreen: View {
                     if !archived.isEmpty {
                         archivedSection
                     }
+                    GuideHint(topic: .projects)
+                        .padding(.top, 16)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)

@@ -210,4 +210,64 @@ final class AgentToolRunnerTests: XCTestCase {
         XCTAssertEqual(many.body, "A, B")
         XCTAssertNil(many.clickAction)
     }
+
+    // MARK: - Projects
+
+    func testCreateProjectWithModulesSectionsAndPrinciples() throws {
+        let out = try call("create_project", ["name": "搬家", "modules": ["todos", "review"], "sections": ["打包", "手续"], "principles": ["先扔再装"]])
+        let p = try XCTUnwrap(out["created"] as? [String: Any])
+        XCTAssertEqual(p["name"] as? String, "搬家")
+        XCTAssertEqual(p["modules"] as? [String], ["todos", "review", "principles"])
+        XCTAssertEqual(p["sections"] as? [String], ["打包", "手续"])
+        let folder = try XCTUnwrap(try context.fetch(FetchDescriptor<Folder>()).first)
+        XCTAssertTrue(folder.isLiveProject)
+        XCTAssertFalse(folder.reviewQuestions.isEmpty)
+        // Same name again returns the existing project.
+        let again = try call("create_project", ["name": "搬家"])
+        XCTAssertNotNil(again["note"])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<Folder>()).count, 1)
+        XCTAssertTrue(error("create_project", ["name": "X", "modules": ["calendar"]]).contains("Unknown module"))
+    }
+
+    func testProjectToDoStaysInProjectUntilDated() throws {
+        try call("create_project", ["name": "搬家", "sections": ["打包"]])
+        let undated = try call("create_task", ["title": "列打包清单", "project": "搬家", "section": "打包"])
+        let task = try XCTUnwrap(undated["created"] as? [String: Any])
+        XCTAssertEqual(task["project"] as? String, "搬家")
+        XCTAssertEqual(task["section"] as? String, "打包")
+        XCTAssertEqual(task["in_todo_list"] as? Bool, false)
+        XCTAssertNotNil(undated["note"])
+        // Not on the ordinary list, but on the project's.
+        XCTAssertEqual(try call("list_tasks")["total"] as? Int, 0)
+        XCTAssertEqual(try call("list_tasks", ["project": "搬"])["total"] as? Int, 1)
+        // A due day puts it on the list; a new section is added on the way.
+        let id = try XCTUnwrap(task["id"] as? String)
+        let moved = try call("update_task", ["id": id, "due": "tomorrow", "section": "手续"])
+        XCTAssertEqual((moved["updated"] as? [String: Any])?["section"] as? String, "手续")
+        XCTAssertEqual(try call("list_tasks")["total"] as? Int, 1)
+        let folder = try XCTUnwrap(try context.fetch(FetchDescriptor<Folder>()).first)
+        XCTAssertEqual(folder.sections, ["打包", "手续"])
+        // Out of the project again.
+        let out = try call("update_task", ["id": id, "project": "none"])
+        XCTAssertNil((out["updated"] as? [String: Any])?["project"])
+    }
+
+    func testProjectLookupErrorsAndModuleSwitch() throws {
+        XCTAssertTrue(error("create_task", ["title": "A", "project": "Nope"]).contains("no projects"))
+        try call("create_project", ["name": "Reading", "modules": ["habits"]])
+        XCTAssertTrue(error("create_task", ["title": "A", "project": "Nope"]).contains("\"Reading\""))
+        XCTAssertTrue(error("create_task", ["title": "A", "section": "x"]).contains("needs `project`"))
+        let out = try call("create_task", ["title": "Chapter 3", "project": "reading", "due": "today"])
+        XCTAssertTrue((out["note"] as? String ?? "").contains("switched it on"))
+        let list = try call("list_projects")
+        let p = try XCTUnwrap((list["projects"] as? [[String: Any]])?.first)
+        XCTAssertEqual(p["modules"] as? [String], ["todos", "habits"])
+        XCTAssertEqual(p["open_todos"] as? Int, 1)
+    }
+
+    func testProjectToolsRespectReadOnly() {
+        allowWrites = false
+        XCTAssertTrue(error("create_project", ["name": "X"]).contains("read tasks but not change"))
+        XCTAssertFalse(runner.run(tool: "list_projects", arguments: "{}").result.isError)
+    }
 }

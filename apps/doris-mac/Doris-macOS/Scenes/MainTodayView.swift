@@ -37,6 +37,12 @@ struct MainTodayView: View {
     /// project.
     private var notes: [Note] { allNotes.listedAsTasks() }
 
+    // 项目进展: the projects and what their cards are computed from.
+    @Query(filter: #Predicate<Folder> { $0.isProject }) private var projectFolders: [Folder]
+    @Query(filter: #Predicate<HabitCheck> { $0.voidedAt == nil }) private var habitChecks: [HabitCheck]
+    @Query(filter: #Predicate<ReviewEntry> { $0.deletedAt == nil }) private var reviews: [ReviewEntry]
+    @ObservedObject private var projectPrivacy = ProjectPrivacy.shared
+
     /// Binding lifted from `MainWindowView` — same one that the TODO
     /// tab uses, so opening a note from Today goes through the exact
     /// same editor path (and parent hides the detail header etc.).
@@ -169,8 +175,18 @@ struct MainTodayView: View {
                     emptyState
                 }
 
+                // 项目进展: one snapshot card per project (hidden in
+                // meetings / screen sharing, like the other project blocks).
+                if !projectPrivacy.shouldHide {
+                    TodayProjectSnapshots(projects: projectFolders, checks: habitChecks,
+                                          reviews: reviews, layout: .cards)
+                }
+
                 // Evening: the review prompt for projects that have one.
                 ProjectTodayBlocks(part: .bottom)
+
+                GuideHint(topic: .today) { SettingsWindowController.shared.show(section: .agents) }
+                    .padding(.top, 12)
             }
             .padding(.horizontal, 20)
             .padding(.top, 14)

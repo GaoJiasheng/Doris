@@ -255,9 +255,9 @@ enum AgentHintFile {
     static let begin = "<!-- doris:begin -->"
     static let end = "<!-- doris:end -->"
     static let body = """
-    ## Doris (to-dos)
+    ## Doris (to-dos and projects)
 
-    The user keeps their to-dos in Doris — the menu-bar app on this Mac, synced to their iPhone. When they ask you to remember, note down or track something to do ("记一下", "加个待办", "remind me to…"), or ask what's left today, use the `doris` MCP tools rather than a TODO file or your own memory.
+    The user keeps their to-dos and projects in Doris — the menu-bar app on this Mac, synced to their iPhone. When they ask you to remember, note down or track something to do ("记一下", "加个待办", "remind me to…"), ask what's left today, or want a project set up or added to ("建个项目", "加到某某项目里"), use the `doris` MCP tools rather than a TODO file or your own memory.
     """
 
     static func install(at url: URL) throws {

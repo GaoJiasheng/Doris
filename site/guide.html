@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接入手册 — Doris</title>
+<meta name="description" content="让 Claude Code、Codex 等 AI agent 读写 Doris 的待办和项目，把它们的完成通知收进 Doris：一键接入、手动配置、能说什么、常见问题。">
+<meta property="og:title" content="Doris 接入手册">
+<meta property="og:description" content="让 AI agent 读写你的待办和项目，把它们的通知收进 Doris。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Doris">
+<meta property="og:url" content="https://doris.gavin.pub/guide">
+<meta property="og:image" content="https://doris.gavin.pub/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://doris.gavin.pub/assets/og-card.png">
+<link rel="icon" type="image/png" href="/assets/app-icon.png">
+<link rel="apple-touch-icon" href="/assets/app-icon.png">
+<style>
+  :root{
+    --pink:#FF4DBF; --cyan:#00D9FF; --green:#4ADE80; --violet:#7C3AED; --amber:#FFB36B;
+    --bg:#050508;
+    --txt:#EDEAF5; --dim:#9A93B0; --line:rgba(255,255,255,.09);
+    --card:rgba(255,255,255,.035);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.7}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+
+  .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(120px);opacity:.16;animation:drift 24s ease-in-out infinite}
+  .aurora i:nth-child(1){width:48vw;height:48vw;background:var(--cyan);top:-18vw;left:-12vw}
+  .aurora i:nth-child(2){width:42vw;height:42vw;background:var(--pink);top:40vh;right:-16vw;animation-delay:-8s}
+  .aurora i:nth-child(3){width:34vw;height:34vw;background:var(--violet);bottom:-14vw;left:20vw;animation-delay:-15s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3vw,-4vh,0) scale(1.1)}}
+  .grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 90% 50% at 50% 0%,#000 30%,transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse 90% 50% at 50% 0%,#000 30%,transparent 75%)}
+  .wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:0 24px}
+
+  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(5,5,8,.72);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:1040px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:22px}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand img{width:24px;height:24px;border-radius:6px;display:block}
+  .brand span{font-weight:800;letter-spacing:.16em;font-size:15px;
+    background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav-links{display:flex;gap:20px;font-size:13.5px;color:var(--dim);margin-left:auto}
+  .nav-links a:hover{color:var(--txt)}
+  .lang{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--dim);
+    background:transparent;cursor:pointer}
+  .lang:hover{color:var(--cyan);border-color:rgba(0,217,255,.4)}
+  .nav-cta{font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid rgba(0,217,255,.4);color:var(--cyan)}
+  .nav-cta:hover{background:rgba(0,217,255,.1)}
+  @media(max-width:640px){.nav-links{display:none}.nav-in{gap:12px}.lang{margin-left:auto}}
+
+  header.wrap{padding:76px 24px 26px;text-align:center}
+  h1{font-size:clamp(32px,5.6vw,52px);line-height:1.12;letter-spacing:-.02em;font-weight:800}
+  h1 .g{background:linear-gradient(100deg,var(--cyan) 10%,var(--pink) 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:clamp(15px,2vw,17px);max-width:600px;margin:18px auto 0}
+
+  .toc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+  .toc a{font-size:13px;color:var(--dim);border:1px solid var(--line);background:var(--card);
+    padding:6px 13px;border-radius:999px;transition:.2s}
+  .toc a:hover{color:var(--cyan);border-color:rgba(0,217,255,.4)}
+
+  main.wrap{padding-bottom:56px}
+  section{scroll-margin-top:76px;margin-top:46px}
+  h2{font-size:24px;letter-spacing:-.01em;font-weight:750;display:flex;align-items:center;gap:10px}
+  h2 .k{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--cyan);border:1px solid rgba(0,217,255,.35);
+    border-radius:6px;padding:1px 7px;letter-spacing:.04em}
+  h3{font-size:16px;font-weight:700;margin:22px 0 8px}
+  p{color:#CFC9DE;margin-top:10px}
+  p.dim,.dim{color:var(--dim);font-size:14px}
+  b,strong{color:var(--txt)}
+  code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.07);border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:#F3EFFF}
+
+  .card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:20px 22px;margin-top:16px}
+  .card.hero{border-color:rgba(0,217,255,.28);background:linear-gradient(160deg,rgba(0,217,255,.07),rgba(255,77,191,.04))}
+
+  ol.steps{list-style:none;counter-reset:s;margin-top:6px}
+  ol.steps>li{counter-increment:s;position:relative;padding:12px 0 12px 44px;border-bottom:1px dashed var(--line)}
+  ol.steps>li:last-child{border-bottom:0}
+  ol.steps>li::before{content:counter(s);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;
+    display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:13px;color:#050508;
+    background:linear-gradient(135deg,var(--cyan),var(--pink))}
+  ol.steps p{margin-top:4px}
+
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .btn{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;
+    border:1px solid rgba(0,217,255,.45);color:var(--cyan);background:rgba(0,217,255,.06);cursor:pointer;transition:.2s}
+  .btn:hover{background:rgba(0,217,255,.14)}
+  .btn.solid{background:linear-gradient(100deg,var(--cyan),#6BE8FF);color:#041018;border-color:transparent}
+  .btn.solid:hover{filter:brightness(1.08)}
+
+  .cmd{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.45);
+    font-family:var(--mono);font-size:13px;color:#E8E3F7;padding:13px 92px 13px 16px;white-space:pre-wrap;word-break:break-all}
+  .cmd .who{display:block;font-family:var(--sans);font-size:11.5px;color:var(--dim);margin-bottom:4px;letter-spacing:.02em}
+  .cmd button{position:absolute;top:10px;right:10px;font-size:12px;padding:4px 11px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim)}
+  .cmd button:hover{color:var(--cyan);border-color:rgba(0,217,255,.4)}
+  .cmd button.ok{color:var(--green);border-color:rgba(74,222,128,.45)}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  @media(max-width:720px){.two{grid-template-columns:1fr}}
+  .say{list-style:none;margin-top:8px}
+  .say li{padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .say li:last-child{border-bottom:0}
+  .say q{quotes:"「" "」";color:var(--txt)}
+  .say span{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:1px 8px}
+  .tag.t{color:var(--cyan);background:rgba(0,217,255,.12)}
+  .tag.p{color:#C9B6FF;background:rgba(124,58,237,.22)}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12.5px}
+  td:first-child{white-space:nowrap}
+  td code{white-space:nowrap}
+
+  ul.plain{margin:10px 0 0 18px;color:#CFC9DE}
+  ul.plain li{margin-top:6px}
+  details{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;margin-top:10px}
+  details summary{cursor:pointer;font-weight:600;list-style:none}
+  details summary::before{content:"＋";color:var(--cyan);margin-right:8px;font-family:var(--mono)}
+  details[open] summary::before{content:"－"}
+  details p{font-size:14.5px}
+
+  footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:34px 0;text-align:center;color:var(--dim);font-size:13px}
+  footer a:hover{color:var(--cyan)}
+  .copy{margin-top:10px;font-size:12px;opacity:.75}
+  @media(max-width:760px){header.wrap{padding:52px 16px 20px}.wrap{padding:0 16px}.card{padding:18px 16px}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="grid"></div>
+
+<nav>
+  <div class="nav-in">
+    <a href="/" class="brand"><img src="/assets/app-icon.png" alt=""><span>DORIS</span></a>
+    <div class="nav-links">
+      <a href="/" data-zh="首页" data-en="Home"></a>
+      <a href="/changelog" data-zh="更新日志" data-en="Changelog"></a>
+    </div>
+    <button class="lang" id="lang" type="button">EN</button>
+    <a href="/#download" class="nav-cta" data-zh="下载" data-en="Download"></a>
+  </div>
+</nav>
+
+<header class="wrap">
+  <h1><span data-zh="接入手册" data-en="Connect your agents"></span><br><span class="g" data-zh="让 AI 帮你管待办和项目" data-en="and let them run your lists"></span></h1>
+  <p class="sub" data-zh="让 Claude Code、Codex 这些 AI agent 读写你的待办和项目，把它们干完活的通知收进 Doris。全部在你的 Mac 本地完成，不经过任何服务器。"
+     data-en="Let Claude Code, Codex and other AI agents read and update your to-dos and projects, and collect their “done” notices in Doris. It all happens locally on your Mac — no server in between."></p>
+  <div class="toc">
+    <a href="#start" data-zh="一键接入" data-en="One-click setup"></a>
+    <a href="#mcp" data-zh="待办" data-en="To-dos"></a>
+    <a href="#projects" data-zh="项目" data-en="Projects"></a>
+    <a href="#manual" data-zh="手动配置" data-en="Manual setup"></a>
+    <a href="#events" data-zh="事件通知" data-en="Notifications"></a>
+    <a href="#stats" data-zh="统计" data-en="Stats"></a>
+    <a href="#cli" data-zh="命令行" data-en="CLI"></a>
+    <a href="#faq" data-zh="常见问题" data-en="FAQ"></a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ─────────────── one-click ─────────────── -->
+  <section id="start">
+    <h2><span data-zh="一键接入" data-en="One-click setup"></span><span class="k" data-zh="推荐" data-en="RECOMMENDED"></span></h2>
+    <div class="card hero">
+      <ol class="steps">
+        <li>
+          <b data-zh="装好并打开 Doris for Mac" data-en="Install and open Doris for Mac"></b>
+          <p class="dim" data-zh="需要 1.15.1 或更新的版本才能让 agent 建项目；只用待办的话 1.10 起就行。"
+             data-en="Projects need 1.15.1 or later; to-dos alone work from 1.10."></p>
+        </li>
+        <li>
+          <b data-zh="设置 → Agent 接入(MCP)，在 Claude Code / Codex 那一行点「接入」" data-en="Settings → Agents (MCP), click Connect next to Claude Code / Codex"></b>
+          <p class="dim" data-zh="Doris 会把自己写进 <code>~/.claude.json</code> 和 <code>~/.codex/config.toml</code>，随时可以一键撤销。装了 Doris 的 Mac 上，点下面的按钮会直接打开这一页设置。"
+             data-en="Doris adds itself to <code>~/.claude.json</code> and <code>~/.codex/config.toml</code>, and removes itself just as easily. On a Mac with Doris installed, the button below opens that settings page directly."></p>
+          <div class="btns">
+            <a class="btn solid" href="doris://settings/agents" data-zh="在 Doris 里打开 Agent 接入 ↗" data-en="Open Agents settings in Doris ↗"></a>
+          </div>
+        </li>
+        <li>
+          <b data-zh="新开一个 Claude Code / Codex 会话，直接说" data-en="Start a new Claude Code / Codex session and just say"></b>
+          <p data-zh="「记一下：周五前交季度报告」——几秒钟后刘海会提示「Claude Code 新建了…」，iPhone 上也同步出现。"
+             data-en="“Remind me to send the quarterly report by Friday” — a moment later the notch says “Claude Code added …”, and it’s on your iPhone too."></p>
+        </li>
+        <li>
+          <b data-zh="（可选）收通知：设置 → 应用集成 → 点「注册」" data-en="(Optional) notifications: Settings → App integrations → Register"></b>
+          <p class="dim" data-zh="Claude Code、Codex 每完成一个任务就会弹一条 Doris 提醒，并记在「事件」页里。"
+             data-en="Every time Claude Code or Codex finishes a task, Doris shows a banner and keeps it on the Events page."></p>
+          <div class="btns">
+            <a class="btn" href="doris://settings/integrations" data-zh="在 Doris 里打开应用集成 ↗" data-en="Open App integrations in Doris ↗"></a>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <p class="dim" data-zh="已经接过的不用重接：升级 Doris 后，新功能（比如项目）会自动出现在 agent 那边，新开会话即可。"
+       data-en="Already connected? Nothing to redo: after updating Doris, new tools (like projects) show up in your agent — just start a new session."></p>
+  </section>
+
+  <!-- ─────────────── to-dos ─────────────── -->
+  <section id="mcp">
+    <h2><span data-zh="让 agent 读写待办" data-en="Agents and your to-dos"></span><span class="k">MCP</span></h2>
+    <p data-zh="Doris 自带一个本地 MCP 服务（<code>doris mcp</code>）。接入后，agent 能查、能建、能勾，不能删——它能做的最重的事是「归档」，你随时可以恢复。每次改动都会在刘海提示是谁改了什么。"
+       data-en="Doris ships a local MCP server (<code>doris mcp</code>). Once connected, an agent can look things up, add tasks and tick them off — but never delete: the most it can do is archive, which you can undo. Every change shows in the notch, with who made it."></p>
+    <div class="two">
+      <div class="card">
+        <span class="tag t" data-zh="待办" data-en="TO-DOS"></span>
+        <ul class="say">
+          <li><q data-zh="记一下：明天给 Alex 回合同的事" data-en="Remind me to reply to Alex about the contract tomorrow"></q><span data-zh="新建一个待办，日期是明天" data-en="Adds a to-do due tomorrow"></span></li>
+          <li><q data-zh="今天还剩什么？" data-en="What’s left today?"></q><span data-zh="过期 + 今天到期 + 置顶" data-en="Overdue, due today and pinned"></span></li>
+          <li><q data-zh="把发版这件事拆成步骤" data-en="Break the release into steps"></q><span data-zh="在同一个待办里加子任务" data-en="Adds sub-tasks to that one to-do"></span></li>
+          <li><q data-zh="第二步做完了，勾掉" data-en="Step two is done"></q><span data-zh="勾掉子任务；最后一个勾完，待办自动完成" data-en="Ticks the step; the last one completes the to-do"></span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag p" data-zh="说明" data-en="GOOD TO KNOW"></span>
+        <ul class="say">
+          <li data-zh="只想让 agent 看、不让它改：设置里关掉「允许 agent 修改任务」。" data-en="Read-only agents: turn off “Agents can change tasks” in Settings."></li>
+          <li data-zh="打开「告诉 agent 何时用 Doris」，会在 CLAUDE.md / AGENTS.md 里加一小段说明，agent 听到「记一下」就会想到 Doris。" data-en="Turn on “Tell agents when to use Doris” to add a short marked note to CLAUDE.md / AGENTS.md, so “remind me…” makes them reach for Doris."></li>
+          <li data-zh="Claude Code 里还可以直接用 <code>/mcp__doris__today</code>、<code>/mcp__doris__plan</code>、<code>/mcp__doris__wrapup</code>。" data-en="In Claude Code you also get <code>/mcp__doris__today</code>, <code>/mcp__doris__plan</code> and <code>/mcp__doris__wrapup</code>."></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── projects ─────────────── -->
+  <section id="projects">
+    <h2><span data-zh="让 agent 建项目、往项目里加待办" data-en="Agents and your projects"></span><span class="k">1.15.1+</span></h2>
+    <p data-zh="项目把一件大事的待办（可以分区）、习惯、复盘和原则放在一起。agent 可以新建项目、往指定项目和分区里加待办、查某个项目还剩什么。"
+       data-en="A project gathers a bigger goal’s to-dos (in sections if you like), habits, a review and principles. Agents can start a project, add to-dos to a given project and section, and tell you what’s left in one."></p>
+    <div class="card">
+      <span class="tag p" data-zh="项目" data-en="PROJECTS"></span>
+      <ul class="say">
+        <li><q data-zh="建一个「搬家」项目，分成打包、手续两个分区" data-en="Start a “Move” project with two sections: Packing and Paperwork"></q><span data-zh="新建项目；默认只开待办模块，要习惯、复盘、原则就直接说" data-en="Creates the project with only to-dos switched on — ask for habits, a review or principles if you want them"></span></li>
+        <li><q data-zh="往搬家项目的手续里加：周五前办宽带迁移" data-en="Add “move the broadband by Friday” to Paperwork in the Move project"></q><span data-zh="有日期 → 同时进入待办列表，带「搬家」标签" data-en="It has a date, so it’s also on your to-do list, tagged “Move”"></span></li>
+        <li><q data-zh="搬家项目里先记几件事：列打包清单、约搬家公司" data-en="Jot down a few things for the Move: packing list, book movers"></q><span data-zh="没日期 → 先留在项目里，等你排期" data-en="No date, so they stay inside the project until you schedule them"></span></li>
+        <li><q data-zh="搬家项目还有哪些没排期？" data-en="What’s still unscheduled in the Move project?"></q><span data-zh="列出这个项目的全部待办，包括没日期的" data-en="Lists all of the project’s to-dos, undated ones included"></span></li>
+      </ul>
+    </div>
+    <p class="dim" data-zh="规则和 app 里一样：项目待办没日期时只在项目里；排了日期就正式进「待办」，带项目标签，点标签回到项目。"
+       data-en="Same rule as in the app: an undated project to-do lives in its project; once it has a date it joins your to-do list with the project’s tag, which leads back to the project."></p>
+  </section>
+
+  <!-- ─────────────── manual ─────────────── -->
+  <section id="manual">
+    <h2 data-zh="手动配置" data-en="Manual setup"></h2>
+    <p data-zh="习惯命令行，或者用的是其他 MCP 客户端，可以自己加。Doris 每次启动都会让 <code>~/.doris/bin/doris</code> 指向当前运行的那份 Doris，所以这个路径一直有效。"
+       data-en="Prefer the terminal, or use another MCP client? Add it yourself. Doris points <code>~/.doris/bin/doris</code> at the running copy of the app every time it starts, so this path always works."></p>
+    <div class="cmd"><span class="who">Claude Code</span>claude mcp add -s user doris -- ~/.doris/bin/doris mcp<button type="button" data-copy></button></div>
+    <div class="cmd"><span class="who">Codex</span>codex mcp add doris -- ~/.doris/bin/doris mcp<button type="button" data-copy></button></div>
+    <div class="cmd"><span class="who" data-zh="Claude Desktop、Cursor、LM Studio 等（JSON 配置）" data-en="Claude Desktop, Cursor, LM Studio and others (JSON config)"></span>{
+  "mcpServers": {
+    "doris": { "command": "/Users/<you>/.doris/bin/doris", "args": ["mcp"] }
+  }
+}<button type="button" data-copy></button></div>
+    <p class="dim" data-zh="JSON 里要写完整路径（把 <code>&lt;you&gt;</code> 换成你的用户名）。更省事：Doris 设置 → Agent 接入 → 「复制配置」，复制出来的就是你这台 Mac 的完整配置。"
+       data-en="JSON configs need the full path (replace <code>&lt;you&gt;</code> with your user name). Easier: Doris Settings → Agents → “Copy config” gives you this Mac’s exact config."></p>
+    <h3 data-zh="agent 能用的工具" data-en="What the agent gets"></h3>
+    <table>
+      <tr><th data-zh="工具" data-en="Tool"></th><th data-zh="做什么" data-en="What it does"></th></tr>
+      <tr><td><code>list_tasks</code></td><td data-zh="列待办：今天 / 之后 / 未完成 / 已完成；可按关键词或项目筛选" data-en="List to-dos: today / upcoming / open / done; filter by words or project"></td></tr>
+      <tr><td><code>get_task</code></td><td data-zh="读一个待办的全部内容" data-en="Read one to-do in full"></td></tr>
+      <tr><td><code>create_task</code></td><td data-zh="新建待办（可带子任务、日期、置顶、项目和分区）" data-en="Add a to-do (with steps, due day, pin, project and section)"></td></tr>
+      <tr><td><code>update_task</code></td><td data-zh="改标题、追加备注和子任务、改日期、移进 / 移出项目" data-en="Rename, append notes or steps, change the date, move in or out of a project"></td></tr>
+      <tr><td><code>check_item</code></td><td data-zh="勾掉 / 取消勾一个子任务" data-en="Tick or untick one step"></td></tr>
+      <tr><td><code>complete_task</code></td><td data-zh="完成 / 重开一个待办" data-en="Complete or reopen a to-do"></td></tr>
+      <tr><td><code>archive_task</code></td><td data-zh="归档（不是删除，可以恢复）" data-en="Archive (not delete — you can restore it)"></td></tr>
+      <tr><td><code>list_projects</code></td><td data-zh="列项目：模块、分区、未完成和未排期数" data-en="List projects: modules, sections, open and unscheduled counts"></td></tr>
+      <tr><td><code>create_project</code></td><td data-zh="新建项目（模块、分区、原则）" data-en="Start a project (modules, sections, principles)"></td></tr>
+    </table>
+  </section>
+
+  <!-- ─────────────── events ─────────────── -->
+  <section id="events">
+    <h2 data-zh="事件通知" data-en="Notifications"></h2>
+    <p data-zh="「事件」页收的是别人发给你的消息：Claude Code、Codex 干完活的提醒，你自己脚本发的通知，以及其他设备同步过来的事件。点一下 Claude / Codex 的提醒，会跳回对应的 app 看结果。"
+       data-en="The Events page collects what’s sent to you: Claude Code and Codex finishing a task, notifications from your own scripts, and events synced from your other devices. Click a Claude or Codex notice to jump back to that app."></p>
+    <h3 data-zh="Claude Code、Codex：一键注册" data-en="Claude Code and Codex: one click"></h3>
+    <p data-zh="设置 → 应用集成 → 点「注册」。Doris 会把通知钩子写进 Claude Code 的 <code>settings.json</code> 和 Codex 的 <code>notify</code> 配置，桌面 App 和命令行都生效。"
+       data-en="Settings → App integrations → Register. Doris adds its hook to Claude Code’s <code>settings.json</code> and Codex’s <code>notify</code> setting, for both the desktop apps and the command line."></p>
+    <div class="btns"><a class="btn" href="doris://settings/integrations" data-zh="在 Doris 里打开应用集成 ↗" data-en="Open App integrations in Doris ↗"></a></div>
+    <h3 data-zh="自己的脚本" data-en="Your own scripts"></h3>
+    <div class="cmd">~/.doris/bin/doris notify --title "构建完成" --body "main 分支 · 2 分 13 秒" --level info<button type="button" data-copy></button></div>
+    <div class="cmd">open "doris://notify?title=Deploy%20done&amp;source=cliGeneric"<button type="button" data-copy></button></div>
+    <p class="dim" data-zh="<code>--level</code> 可以是 critical、reminder、info；Doris 没开的话会自动启动。" data-en="<code>--level</code> is critical, reminder or info; Doris starts itself if it isn’t running."></p>
+  </section>
+
+  <!-- ─────────────── stats ─────────────── -->
+  <section id="stats">
+    <h2 data-zh="统计" data-en="Stats"></h2>
+    <p data-zh="Token 用量不用接入，Doris 在本地读取这些日志，按天、按模型、按工具汇总：" data-en="Token usage needs no setup: Doris reads these logs locally and totals them by day, model and tool:"></p>
+    <ul class="plain">
+      <li>Claude Code — <code>~/.claude/projects</code></li>
+      <li>Codex — <code>~/.codex/sessions</code></li>
+      <li>LM Studio — <code>~/.lmstudio</code></li>
+    </ul>
+    <p class="dim" data-zh="日志内容不会离开你的 Mac；同步到 iPhone 的只有每天的汇总数字。会议时长和打字数也由 Mac 记录，打字只记个数，不记内容。"
+       data-en="The logs never leave your Mac; only daily totals sync to your iPhone. Meeting time and typing counts are recorded on the Mac too — typing as counts only, never what you type."></p>
+  </section>
+
+  <!-- ─────────────── cli ─────────────── -->
+  <section id="cli">
+    <h2 data-zh="命令行" data-en="Command line"></h2>
+    <p data-zh="<code>doris</code> 命令随 app 一起装好，路径 <code>~/.doris/bin/doris</code>。常用的几个：" data-en="The <code>doris</code> command comes with the app, at <code>~/.doris/bin/doris</code>. The everyday ones:"></p>
+    <table>
+      <tr><td><code>doris notify --title …</code></td><td data-zh="发一条通知到 Doris" data-en="Send a notification to Doris"></td></tr>
+      <tr><td><code>doris note add --title …</code></td><td data-zh="新建一个待办" data-en="Add a to-do"></td></tr>
+      <tr><td><code>doris auth status</code></td><td data-zh="检查能不能连上正在运行的 Doris" data-en="Check the CLI can reach the running Doris"></td></tr>
+      <tr><td><code>doris mcp</code></td><td data-zh="MCP 服务本身（由 agent 启动，不用自己运行）" data-en="The MCP server itself (agents start it; you don’t run it)"></td></tr>
+    </table>
+    <p class="dim"><span data-zh="完整说明：" data-en="Full reference: "></span><a style="color:var(--cyan)" href="https://github.com/GaoJiasheng/Doris/blob/main/docs/cli-manual.md" data-zh="CLI 使用手册 ↗" data-en="CLI manual ↗"></a></p>
+  </section>
+
+  <!-- ─────────────── iPhone ─────────────── -->
+  <section id="iphone">
+    <h2 data-zh="iPhone 上" data-en="On iPhone"></h2>
+    <p data-zh="agent 都跑在 Mac 上，所以接入在 Mac 上做一次就好。它们加的待办、项目和发来的通知，会通过你自己的 iCloud 同步到 iPhone。"
+       data-en="Agents run on the Mac, so you connect them there, once. The to-dos, projects and notifications they create sync to your iPhone through your own iCloud."></p>
+  </section>
+
+  <!-- ─────────────── FAQ ─────────────── -->
+  <section id="faq">
+    <h2 data-zh="常见问题" data-en="FAQ"></h2>
+    <details><summary data-zh="agent 说找不到 Doris 的工具" data-en="The agent says it has no Doris tools"></summary>
+      <p data-zh="接入只对新会话生效，新开一个 Claude Code / Codex 会话再试。Claude Code 里可以运行 <code>claude mcp list</code>，看 doris 是不是 connected。"
+         data-en="Connecting only affects new sessions — start a new Claude Code / Codex session. In Claude Code, <code>claude mcp list</code> shows whether doris is connected."></p></details>
+    <details><summary data-zh="agent 说「只能查看，不能修改」" data-en="The agent says it can read but not change tasks"></summary>
+      <p data-zh="Doris 设置 → Agent 接入，打开「允许 agent 修改任务」。" data-en="Doris Settings → Agents, turn on “Agents can change tasks”."></p></details>
+    <details><summary data-zh="agent 能建项目吗？说没有 create_project" data-en="No create_project for my agent?"></summary>
+      <p data-zh="项目工具从 Doris 1.15.1 开始有。升级 Doris 后新开会话就行，不用重新接入。" data-en="Project tools arrived in Doris 1.15.1. Update Doris and start a new session — no need to reconnect."></p></details>
+    <details><summary data-zh="Doris 没开着也能用吗？" data-en="Does Doris need to be running?"></summary>
+      <p data-zh="不用先开。agent 调用时 Doris 没在运行，会自动启动。" data-en="No — if Doris isn’t running when an agent calls it, it starts itself."></p></details>
+    <details><summary data-zh="把 Doris 挪了位置 / 重装了，要重新接入吗？" data-en="I moved or reinstalled Doris — reconnect?"></summary>
+      <p data-zh="不用。<code>~/.doris/bin/doris</code> 每次启动都会重新指向当前的 Doris。" data-en="No. <code>~/.doris/bin/doris</code> is re-pointed at the current Doris every time it starts."></p></details>
+    <details><summary data-zh="agent 能删我的东西吗？数据会上传吗？" data-en="Can agents delete things? Does my data leave my Mac?"></summary>
+      <p data-zh="不能删除，最多归档，归档的随时能恢复。agent 和 Doris 之间走的是本机通道，不经过任何服务器；数据只在你自己的 iCloud 里同步。"
+         data-en="They can’t delete — at most archive, and you can restore anything archived. Agents talk to Doris over a local channel on your Mac, with no server in between; your data only syncs through your own iCloud."></p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="/" data-zh="首页" data-en="Home"></a> ·
+    <a href="/changelog" data-zh="更新日志" data-en="Changelog"></a> ·
+    <a href="https://github.com/GaoJiasheng/Doris">GitHub</a> ·
+    <a href="/privacy" data-zh="隐私政策" data-en="Privacy"></a>
+    <div class="copy">© 2026 Gavin Gao · <span data-zh="基于 MIT 协议开源" data-en="Open source under the MIT License"></span></div>
+  </div>
+</footer>
+
+<script>
+  // Bilingual, sharing the home page's saved choice.
+  const nodes = document.querySelectorAll("[data-zh][data-en]");
+  const btn = document.getElementById("lang");
+  const copyLabel = { zh: ["复制", "已复制"], en: ["Copy", "Copied"] };
+  let lang = "zh";
+  function apply(l) {
+    lang = l;
+    nodes.forEach(n => { n.innerHTML = n.dataset[l]; });
+    document.querySelectorAll("button[data-copy]").forEach(b => { b.textContent = copyLabel[l][0]; b.classList.remove("ok"); });
+    document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+    document.title = l === "zh" ? "接入手册 — Doris" : "Connect your agents — Doris";
+    btn.textContent = l === "zh" ? "EN" : "中文";
+    try { localStorage.setItem("doris-lang", l); } catch (e) {}
+  }
+  let saved;
+  try { saved = localStorage.getItem("doris-lang"); } catch (e) {}
+  if (!saved) saved = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  btn.addEventListener("click", () => apply(lang === "zh" ? "en" : "zh"));
+  apply(saved);
+
+  // Copy buttons: the command is the block's text, minus its label and the button.
+  document.querySelectorAll("button[data-copy]").forEach(b => {
+    b.addEventListener("click", async () => {
+      const box = b.parentElement.cloneNode(true);
+      box.querySelectorAll("button, .who").forEach(x => x.remove());
+      try {
+        await navigator.clipboard.writeText(box.textContent.trim());
+        b.textContent = copyLabel[lang][1]; b.classList.add("ok");
+        setTimeout(() => { b.textContent = copyLabel[lang][0]; b.classList.remove("ok"); }, 1600);
+      } catch (e) {}
+    });
+  });
+</script>
+</body>
+</html>

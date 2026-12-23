@@ -73,7 +73,7 @@ public final class AgentActivityAnnouncer {
             if byNote[c.noteID] == nil { order.append(c.noteID) }
             // Keep the most telling kind: created beats a follow-up update.
             if let prior = byNote[c.noteID], prior.kind == .created, c.kind == .updated {
-                byNote[c.noteID] = AgentChange(kind: .created, noteID: c.noteID, title: c.title, dueDate: c.dueDate, done: c.done)
+                byNote[c.noteID] = AgentChange(kind: .created, noteID: c.noteID, title: c.title, dueDate: c.dueDate, done: c.done, isProject: c.isProject)
             } else {
                 byNote[c.noteID] = c
             }
@@ -85,8 +85,12 @@ public final class AgentActivityAnnouncer {
         var click: ClickAction?
         if distinct.count == 1, let c = distinct.first {
             let name = c.title.isEmpty ? (zh ? "一个任务" : "a task") : (zh ? "「\(c.title)」" : "“\(c.title)”")
-            title = zh ? "\(who) \(verbZH(c.kind))了\(name)" : "\(who) \(verbEN(c.kind)) \(name)"
-            click = .openNote(id: c.noteID)
+            if c.isProject {
+                title = zh ? "\(who) \(verbZH(c.kind))了项目\(name)" : "\(who) \(verbEN(c.kind)) the project \(name)"
+            } else {
+                title = zh ? "\(who) \(verbZH(c.kind))了\(name)" : "\(who) \(verbEN(c.kind)) \(name)"
+                click = .openNote(id: c.noteID)
+            }
         } else {
             let kinds = Set(distinct.map(\.kind))
             if kinds.count == 1, let k = kinds.first {

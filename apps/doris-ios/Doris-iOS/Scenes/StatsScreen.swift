@@ -16,6 +16,8 @@ struct StatsScreen: View {
                        "由各台 Mac 上的 Doris 记录，经 iCloud 同步。"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                GuideHint(topic: .stats)
+                    .padding(.top, 8)
             }
             .padding(16)
         }
