@@ -183,6 +183,13 @@ extension Folder {
         updatedAt = Date()
     }
 
+    /// Back from the archive, at the end of the project list.
+    public func unarchiveProject(among all: [Folder]) {
+        archivedAt = nil
+        position = (all.filter { $0.isLiveProject && $0.id != id }.map(\.position).max() ?? -1) + 1
+        updatedAt = Date()
+    }
+
     /// Delete a project: it and every item in it go to the trash.
     public func trashProject() {
         let now = Date()
@@ -193,6 +200,15 @@ extension Folder {
         }
         deletedAt = now
         updatedAt = now
+    }
+
+    /// Undo `trashProject`: the project and what went with it. Items that
+    /// were in the trash before it stay there.
+    public func untrashProject() {
+        let at = deletedAt
+        for n in notes ?? [] where n.isTrashed && n.deletedAt == at { n.untrash() }
+        deletedAt = nil
+        updatedAt = Date()
     }
 
     private static func lines(_ text: String) -> [String] {

@@ -119,8 +119,32 @@ public final class Note {
     /// Stamps updatedAt so the flag syncs. Not a delete — for that, move
     /// it to the trash (`deletedAt`; SyncTimer purges it after 30 days).
     public func archive() {
+        let now = Date()
+        if !archived || archivedAt == nil { archivedAt = now }
         archived = true
+        updatedAt = now
+    }
+
+    /// Back from the archive to the active lists.
+    public func unarchive() {
+        archived = false
+        archivedAt = nil
         touch()
+    }
+
+    /// Back out of the trash, to where it was.
+    public func untrash() {
+        deleted = false
+        deletedAt = nil
+        touch()
+    }
+
+    /// Move to the trash. Writes the legacy flag too (see `deleted`).
+    public func trash() {
+        let now = Date()
+        deleted = true
+        deletedAt = now
+        updatedAt = now
     }
 
     /// Single source of truth for checklist progress, derived live from

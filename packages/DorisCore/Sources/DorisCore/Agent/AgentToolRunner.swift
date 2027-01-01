@@ -71,7 +71,8 @@ public final class AgentToolRunner {
         self.calendar = calendar
     }
 
-    public func run(tool name: String, arguments json: String) -> AgentToolOutcome {
+    /// `client` is the agent's name, for the history.
+    public func run(tool name: String, arguments json: String, client: String = "Agent") -> AgentToolOutcome {
         guard let tool = AgentTool(rawValue: name) else {
             let names = AgentTool.allCases.map(\.rawValue).joined(separator: ", ")
             return .error("Unknown tool \"\(name)\". Doris has: \(names).")
@@ -80,6 +81,15 @@ public final class AgentToolRunner {
             return .error("Doris is set to let agents read tasks but not change them. "
                 + "The user can allow changes in Doris → Settings → Agents (MCP).")
         }
+        // The context is the one the user edits in: save their changes as
+        // theirs before making the agent's.
+        if tool.writes && context.hasChanges { try? context.save() }
+        return HistoryRecorder.$actor.withValue(.agent(client)) {
+            perform(tool, json)
+        }
+    }
+
+    private func perform(_ tool: AgentTool, _ json: String) -> AgentToolOutcome {
         do {
             let args = try Args(json)
             let now = clock()
@@ -93,6 +103,7 @@ public final class AgentToolRunner {
             case .archiveTask: return try archiveTask(args, now: now)
             case .listProjects: return try listProjects(args, now: now)
             case .createProject: return try createProject(args, now: now)
+            case .getHistory: return try getHistory(args, now: now)
             }
         } catch let error as AgentToolError {
             return .error(error.message)
@@ -105,7 +116,7 @@ public final class AgentToolRunner {
 
     private func listTasks(_ args: Args, now: Date) throws -> AgentToolOutcome {
         let view = try args.string("view")?.lowercased() ?? "open"
-        let views = ["today", "upcoming", "open", "done", "all"]
+        let views = ["today", "upcoming", "open", "done", "archived", "all"]
         guard views.contains(view) else {
             throw AgentToolError("`view` must be one of \(views.joined(separator: ", ")) (got \"\(view)\").")
         }
@@ -115,7 +126,9 @@ public final class AgentToolRunner {
         let project = try args.string("project").map { try findProject($0, includeArchived: true) }
         // A project's own list includes its undated to-dos, which the
         // ordinary lists leave out.
-        var notes = try project.map { $0.todos } ?? liveNotes()
+        var notes = try view == "archived"
+            ? archivedNotes().filter { project == nil || $0.project?.id == project?.id }
+            : project.map { $0.todos } ?? liveNotes()
         switch view {
         case "today":
             notes = notes.filter { !$0.isCompleted && ($0.isOverdue(now: now, calendar: calendar)
@@ -127,6 +140,8 @@ public final class AgentToolRunner {
         case "done":
             notes = notes.filter(\.isCompleted)
             notes.sort { ($0.completedAt ?? $0.updatedAt) > ($1.completedAt ?? $1.updatedAt) }
+        case "archived":
+            notes.sort { ($0.archivedAt ?? $0.updatedAt) > ($1.archivedAt ?? $1.updatedAt) }
         case "open":
             notes = notes.filter { !$0.isCompleted }
             notes.sort(by: openOrder)
@@ -159,7 +174,11 @@ public final class AgentToolRunner {
 
     private func getTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
         let note = try findNote(try args.requiredString("id"))
-        return reply(["today": todayLine(now), "task": full(note, now: now)])
+        var task = full(note, now: now)
+        let history = HistoryStore.timeline(of: note.id, in: context)
+        task["history"] = history.prefix(20).map { line($0, withTask: false) }
+        if history.count > 20 { task["history_more"] = "\(history.count - 20) earlier — see get_history with this id." }
+        return reply(["today": todayLine(now), "task": task])
     }
 
     private func createTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
@@ -236,18 +255,32 @@ public final class AgentToolRunner {
 
     private func updateTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
         let note = try findNote(try args.requiredString("id"))
+        // Read and check everything before changing anything, so a call with
+        // one bad argument doesn't leave the task half-changed.
+        let title = try args.string("title")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let title, title.isEmpty { throw AgentToolError("`title` can't be empty.") }
+        let more = try args.string("append_notes")
+        let items = (try args.strings("add_items") ?? []).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let due = args.has("due") && !args.isNull("due")
+            ? try parseDue(try args.requiredString("due"), now: now, allowNone: true) : nil
+        let pinned = try args.bool("pinned")
+        let section = try args.string("section")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let projectArg = try args.string("project")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let leavesProject = projectArg?.lowercased() == "none"
+        let target = try projectArg.flatMap { leavesProject ? nil : try findProject($0, includeArchived: false) }
+        if projectArg == nil, section != nil, note.project == nil {
+            throw AgentToolError("This task isn't in a project, so it has no sections. Pass `project` too.")
+        }
         var touched = false
 
-        if let title = try args.string("title")?.trimmingCharacters(in: .whitespacesAndNewlines) {
-            guard !title.isEmpty else { throw AgentToolError("`title` can't be empty.") }
+        if let title {
             note.title = title
             touched = true
         }
-        if let more = try args.string("append_notes"), !more.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if let more, !more.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             note.bodyMarkdown = AgentTaskBody.appending(notes: more, to: note.bodyMarkdown)
             touched = true
         }
-        let items = (try args.strings("add_items") ?? []).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         if !items.isEmpty {
             note.bodyMarkdown = AgentTaskBody.appending(items: items, to: note.bodyMarkdown)
             note.isChecklist = true
@@ -256,32 +289,25 @@ public final class AgentToolRunner {
             touched = true
         }
         if args.has("due") {
-            if args.isNull("due") {
-                note.dueDate = nil
-            } else {
-                note.dueDate = try parseDue(try args.requiredString("due"), now: now, allowNone: true)
-            }
+            note.dueDate = due
             touched = true
         }
-        if let pinned = try args.bool("pinned") {
+        if let pinned {
             note.pinned = pinned
             note.longTerm = false
             touched = true
         }
         var remarks: [String] = []
-        let section = try args.string("section")?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let raw = try args.string("project") {
-            if raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "none" {
-                note.folder = nil
-                note.projectSection = ""
-            } else {
-                remarks += place(note, in: try findProject(raw, includeArchived: false), section: section ?? "")
-            }
+        if leavesProject {
+            note.folder = nil
+            note.projectSection = ""
             touched = true
-        } else if let section {
-            guard let project = note.project else {
-                throw AgentToolError("This task isn't in a project, so it has no sections. Pass `project` too.")
-            }
+        } else if let target {
+            // The old project's group means nothing in a new one.
+            if note.project?.id != target.id { note.projectSection = "" }
+            remarks += place(note, in: target, section: section ?? "")
+            touched = true
+        } else if let section, let project = note.project {
             if section.isEmpty { note.projectSection = "" } else { remarks += place(note, in: project, section: section) }
             touched = true
         }
@@ -333,8 +359,9 @@ public final class AgentToolRunner {
     private func completeTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
         let note = try findNote(try args.requiredString("id"))
         let done = try args.bool("done") ?? true
+        // Completing it again keeps the time it was first done.
+        if done != note.done || (done && note.completedAt == nil) { note.completedAt = done ? now : nil }
         note.done = done
-        note.completedAt = done ? now : nil
         note.touch()
         try context.save()
         var outcome = reply(["today": todayLine(now), "task": full(note, now: now)])
@@ -344,8 +371,8 @@ public final class AgentToolRunner {
 
     private func archiveTask(_ args: Args, now: Date) throws -> AgentToolOutcome {
         let note = try findNote(try args.requiredString("id"))
+        if !note.archived || note.archivedAt == nil { note.archivedAt = now }
         note.archived = true
-        note.archivedAt = now
         note.touch()
         try context.save()
         var outcome = reply([
@@ -355,6 +382,59 @@ public final class AgentToolRunner {
         ])
         outcome.changes = [change(.archived, note)]
         return outcome
+    }
+
+    // MARK: - History
+
+    private func getHistory(_ args: Args, now: Date) throws -> AgentToolOutcome {
+        let limit = min(max(try args.int("limit") ?? 50, 1), 200)
+        let since = try args.string("since").flatMap { try parseDue($0, now: now, allowNone: false, field: "since") }
+        // `until` names a day and includes it.
+        let until = try args.string("until").flatMap { try parseDue($0, now: now, allowNone: false, field: "until") }
+            .flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+        let action = try args.string("action")?.lowercased()
+        if let action, HistoryOp(rawValue: action) == nil {
+            throw AgentToolError("Unknown `action` \"\(action)\". Use created, renamed, edited, scheduled, completed, reopened, moved, archived, unarchived, trashed, restored or purged.")
+        }
+        var items = HistoryStore.all(in: context)
+        if let raw = try args.string("id") {
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            guard text.count >= 6 else { throw AgentToolError("`id` needs at least its first 6 characters.") }
+            items = items.filter { $0.subjectID.uuidString.hasPrefix(text) }
+            guard !items.isEmpty else { throw AgentToolError("Nothing in the history has the id \"\(raw)\". Search by title with `query` instead.") }
+            guard Set(items.map(\.subjectID)).count == 1 else { throw AgentToolError("More than one id starts with \"\(raw)\"; pass the full id.") }
+        }
+        if let action { items = items.filter { $0.op.rawValue == action } }
+        items = HistoryTimeline.filter(items, text: try args.string("query") ?? "", since: since, until: until)
+        var out: [String: Any] = [
+            "today": todayLine(now),
+            "total": items.count,
+            "history": items.prefix(limit).map { line($0, withTask: true) },
+        ]
+        if items.count > limit {
+            out["more"] = "\(items.count - limit) older not shown — narrow with `query`, `since` / `until` or `action`, or raise `limit`."
+        }
+        return reply(out)
+    }
+
+    private func line(_ i: HistoryItem, withTask: Bool) -> [String: Any] {
+        var d: [String: Any] = ["at": format(i.at, "yyyy-MM-dd HH:mm:ss"), "action": i.op.rawValue]
+        if withTask {
+            d["id"] = i.subjectID.uuidString
+            d["title"] = i.title
+            if i.subject != .task { d["kind"] = i.subject.rawValue }
+        }
+        if !i.from.isEmpty { d["from"] = i.from }
+        if !i.to.isEmpty { d["to"] = i.to }
+        switch i.actor.kind {
+        case .user: d["by"] = "user"
+        case .agent: d["by"] = i.actor.name
+        case .system: d["by"] = "Doris"
+        case .unknown: break
+        }
+        if !i.device.isEmpty { d["device"] = i.device }
+        if i.estimated { d["estimated"] = true }
+        return d
     }
 
     // MARK: - Projects
@@ -427,7 +507,8 @@ public final class AgentToolRunner {
         if !p.sections.isEmpty { d["sections"] = p.sections }
         if p.habitsEnabled { d["habits"] = p.habits.map(\.title) }
         if p.principlesEnabled && !p.principles.isEmpty { d["principles"] = p.principles }
-        if p.archivedAt != nil { d["archived"] = true }
+        d["created"] = timeString(p.createdAt)
+        if let at = p.archivedAt { d["archived"] = timeString(at) }
         return d
     }
 
@@ -469,6 +550,12 @@ public final class AgentToolRunner {
             .listedAsTasks()
     }
 
+    /// Archived to-dos, wherever they belong. Habits aren't tasks.
+    private func archivedNotes() throws -> [Note] {
+        try context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt == nil && $0.archived }))
+            .filter { !$0.isHabit }
+    }
+
     /// By full id, or by a unique prefix of at least 6 characters. Habits
     /// aren't tasks, and these tools don't change them.
     private func findNote(_ raw: String) throws -> Note {
@@ -506,6 +593,10 @@ public final class AgentToolRunner {
         }
         if note.pinned { d[note.longTerm ? "long_term" : "pinned"] = true }
         if note.isCompleted { d["done"] = true }
+        if note.archived {
+            d["archived"] = timeString(note.archivedAt ?? note.updatedAt)
+            if note.archivedAt == nil { d["archived_estimated"] = true }
+        }
         let items = AgentTaskBody.items(in: note.bodyMarkdown)
         if !items.isEmpty { d["checklist"] = "\(items.filter(\.done).count)/\(items.count)" }
         if let p = note.project {
@@ -527,7 +618,6 @@ public final class AgentToolRunner {
         d["created"] = timeString(note.createdAt)
         d["updated"] = timeString(note.updatedAt)
         if let c = note.completedAt, note.done { d["completed"] = timeString(c) }
-        if note.archived { d["archived"] = true }
         return d
     }
 
@@ -563,7 +653,7 @@ public final class AgentToolRunner {
 
     // MARK: - Dates
 
-    private func parseDue(_ raw: String, now: Date, allowNone: Bool) throws -> Date? {
+    private func parseDue(_ raw: String, now: Date, allowNone: Bool, field: String = "due") throws -> Date? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let today = calendar.startOfDay(for: now)
         switch text {
@@ -581,7 +671,7 @@ public final class AgentToolRunner {
                 return calendar.startOfDay(for: date)
             }
         }
-        throw AgentToolError("`due` must be YYYY-MM-DD, today or tomorrow\(allowNone ? ", or none to clear it" : "") (got \"\(raw)\").")
+        throw AgentToolError("`\(field)` must be YYYY-MM-DD, today or tomorrow\(allowNone ? ", or none to clear it" : "") (got \"\(raw)\").")
     }
 
     private func todayLine(_ now: Date) -> String {

@@ -13,11 +13,12 @@ public enum AgentTool: String, CaseIterable, Sendable {
     case archiveTask = "archive_task"
     case listProjects = "list_projects"
     case createProject = "create_project"
+    case getHistory = "get_history"
 
     /// Changes the user's data — refused when agents are set to read-only.
     public var writes: Bool {
         switch self {
-        case .listTasks, .getTask, .listProjects: return false
+        case .listTasks, .getTask, .listProjects, .getHistory: return false
         default: return true
         }
     }

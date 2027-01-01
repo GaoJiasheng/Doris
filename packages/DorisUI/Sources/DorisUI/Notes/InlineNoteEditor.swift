@@ -150,6 +150,17 @@ public struct InlineNoteEditor: View {
 
             Spacer(minLength: 0)
 
+            HistoryButton(id: note.id) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.primary.opacity(0.75))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.primary.opacity(0.06)))
+                    .overlay(Capsule().stroke(Color.primary.opacity(0.15), lineWidth: 0.6))
+            }
+            .buttonStyle(.plain)
+
             #if os(macOS)
             // Insert images — pasting or dragging one in works too; this is
             // the discoverable way.

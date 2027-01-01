@@ -37,13 +37,6 @@ struct ProjectDetailScreen: View {
     private var todos: [Note] { items.filter { !$0.isHabit } }
     private var habits: [Note] { items.filter(\.isHabit) }
 
-    /// "" (no group) first, then the project's groups in order. An item
-    /// whose group was removed falls back to "".
-    private var groups: [String] { [""] + project.sections }
-    private func group(of n: Note) -> String {
-        project.sections.contains(n.projectSection) ? n.projectSection : ""
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -97,7 +90,7 @@ struct ProjectDetailScreen: View {
             }
         }
         .sheet(item: $newItem) { req in
-            NewProjectItemSheet(project: project, kind: req.kind)
+            NewProjectItemSheet(project: project, kind: req.kind, group: req.group)
         }
         .sheet(item: $scheduling) { ScheduleSheet(note: $0) }
     }
@@ -127,15 +120,13 @@ struct ProjectDetailScreen: View {
                         text: L("No to-dos yet. Tap + to add one — give it a date and it also shows in 待办.",
                                 "还没有待办。点 + 加一条；排了日期就会同时出现在「待办」里。"))
         }
-        ForEach(groups, id: \.self) { g in
-            let rows = open.filter { group(of: $0) == g }.sorted(by: Self.manual)
-            if !rows.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !g.isEmpty { ProjectGroupHeader(title: g, tint: project.tint) }
-                    ForEach(rows) { todoRow($0) }
-                }
+        ForEach(project.itemGroups(open.sorted(by: Self.manual), siblings: todos)) { g in
+            VStack(alignment: .leading, spacing: 6) {
+                if !g.name.isEmpty { groupBar(g, .todo) }
+                ForEach(g.items) { todoRow($0) }
             }
         }
+        NewGroupButton(project: project)
         if !done.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Button {
@@ -252,19 +243,7 @@ struct ProjectDetailScreen: View {
         Button { scheduling = n } label: {
             Label(n.dueDate == nil ? L("Schedule", "排期") : L("Change date", "改日期"), systemImage: "calendar")
         }
-        if !project.sections.isEmpty {
-            Menu {
-                ForEach(groups, id: \.self) { g in
-                    Button {
-                        n.projectSection = g
-                        n.touch()
-                        try? ctx.save()
-                    } label: {
-                        if group(of: n) == g { Label(groupTitle(g), systemImage: "checkmark") } else { Text(groupTitle(g)) }
-                    }
-                }
-            } label: { Label(L("Move to group", "移到分组"), systemImage: "folder") }
-        }
+        MoveToGroupMenu(note: n)
         MoveToProjectMenu(note: n, projects: projects)
         Divider()
         Button {
@@ -276,7 +255,11 @@ struct ProjectDetailScreen: View {
         }
     }
 
-    private func groupTitle(_ g: String) -> String { g.isEmpty ? L("No group", "不分组") : g }
+    private func groupBar(_ g: Folder.ItemGroup, _ kind: ProjectItemKind) -> some View {
+        ProjectGroupBar(project: project, name: g.name, count: g.items.count, tint: project.tint) {
+            newItem = NewItemRequest(kind: kind, group: g.name)
+        }
+    }
 
     private func dueColor(_ due: Date, done: Bool) -> Color {
         if done { return CyberPalette.doneAccent }
@@ -305,33 +288,21 @@ struct ProjectDetailScreen: View {
                         text: L("No habits yet. Tap + to add one: daily, N times a week, when it comes up, or one to keep.",
                                 "还没有习惯。点 + 加一个：每天、每周 N 次、遇到时、或者守住。"))
         }
-        ForEach(groups, id: \.self) { g in
-            let rows = habits.filter { group(of: $0) == g }.sorted(by: Self.manual)
-            if !rows.isEmpty {
+        ForEach(project.itemGroups(habits.sorted(by: Self.manual), siblings: habits)) { g in
                 VStack(alignment: .leading, spacing: 6) {
-                    if !g.isEmpty { ProjectGroupHeader(title: g, tint: project.tint) }
-                    ForEach(rows) { h in
+                    if !g.name.isEmpty { groupBar(g, .habit) }
+                    ForEach(g.items) { h in
                         HabitRow(habit: h, stats: HabitStats.compute(habit: h, checks: byHabit[h.id] ?? []))
                             .contextMenu {
-                                if !project.sections.isEmpty {
-                                    Menu {
-                                        ForEach(groups, id: \.self) { g in
-                                            Button(groupTitle(g)) {
-                                                h.projectSection = g
-                                                h.touch()
-                                                try? ctx.save()
-                                            }
-                                        }
-                                    } label: { Label(L("Move to group", "移到分组"), systemImage: "folder") }
-                                }
+                                MoveToGroupMenu(note: h)
                                 Button(role: .destructive) { ProjectOps.trash(h, in: ctx) } label: {
                                     Label(L("Delete habit", "删除习惯"), systemImage: "trash")
                                 }
                             }
                     }
                 }
-            }
         }
+        NewGroupButton(project: project)
     }
 
     private func moduleEmpty(icon: String, text: String) -> some View {
@@ -353,7 +324,8 @@ struct ProjectDetailScreen: View {
 /// Which kind of item the + sheet starts on.
 struct NewItemRequest: Identifiable {
     let kind: ProjectItemKind
-    var id: String { kind.rawValue }
+    var group = ""
+    var id: String { kind.rawValue + group }
 }
 
 // MARK: - Habit row

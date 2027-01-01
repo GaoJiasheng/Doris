@@ -31,6 +31,9 @@ struct ProjectSettingsView: View {
                 .keyboardShortcut(.escape, modifiers: [])
                 Text(L("Project settings", "项目设置")).font(.headline)
                 Spacer()
+                HistoryButton(id: project.id) {
+                    Label(L("History", "操作记录"), systemImage: "clock.arrow.circlepath").font(.system(size: 12))
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -106,17 +109,18 @@ struct ProjectSettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             let list = project.sections
-            ForEach(Array(list.enumerated()), id: \.offset) { i, name in
+            ForEach(Array(list.enumerated()), id: \.element) { i, name in
                 HStack(spacing: 4) {
-                    TextField("", text: Binding(
-                        get: { name },
-                        set: { renameSection(at: i, from: name, to: $0) }))
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 240)
-                    smallButton("chevron.up", disabled: i == 0) { moveSection(i, -1) }
-                    smallButton("chevron.down", disabled: i == list.count - 1) { moveSection(i, 1) }
+                    GroupNameField(name: name) { new in
+                        guard project.renameGroup(name, to: new) else { return false }
+                        changed()
+                        return true
+                    }
+                    .frame(maxWidth: 240)
+                    smallButton("chevron.up", disabled: i == 0) { project.moveGroup(name, by: -1); changed() }
+                    smallButton("chevron.down", disabled: i == list.count - 1) { project.moveGroup(name, by: 1); changed() }
                     smallButton("minus.circle", disabled: false) {
-                        var s = project.sections; s.remove(at: i); project.sections = s; changed()
+                        project.deleteGroup(name); changed()
                     }
                 }
             }
@@ -126,38 +130,14 @@ struct ProjectSettingsView: View {
                     .frame(maxWidth: 240)
                     .onSubmit(addSection)
                 Button(L("Add", "添加"), action: addSection)
-                    .disabled(newSection.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(!project.canUseGroupName(newSection))
             }
         }
     }
 
     private func addSection() {
-        let s = newSection.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.isEmpty, !project.sections.contains(s) else { return }
-        project.sections = project.sections + [s]
+        guard project.addGroup(newSection) else { return }
         newSection = ""
-        changed()
-    }
-
-    /// Renaming carries the group's items along.
-    private func renameSection(at i: Int, from old: String, to new: String) {
-        let trimmed = new.replacingOccurrences(of: "\n", with: " ")
-        var s = project.sections
-        guard s.indices.contains(i), !trimmed.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        s[i] = trimmed
-        for n in project.notes ?? [] where n.projectSection == old {
-            n.projectSection = trimmed.trimmingCharacters(in: .whitespaces)
-            n.touch()
-        }
-        project.sections = s
-        changed()
-    }
-
-    private func moveSection(_ i: Int, _ d: Int) {
-        var s = project.sections
-        guard s.indices.contains(i), s.indices.contains(i + d) else { return }
-        s.swapAt(i, i + d)
-        project.sections = s
         changed()
     }
 
@@ -350,5 +330,30 @@ struct ProjectSettingsView: View {
         .buttonStyle(.plain)
         .foregroundStyle(.primary.opacity(disabled ? 0.2 : 0.6))
         .disabled(disabled)
+    }
+}
+
+/// A group's name, renamed on Return or when the field loses focus — not
+/// per keystroke, where a half-typed name could match another group's. A
+/// name that can't be used goes back to the old one.
+private struct GroupNameField: View {
+    let name: String
+    let rename: (String) -> Bool
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("", text: $draft)
+            .textFieldStyle(.roundedBorder)
+            .focused($focused)
+            .onAppear { draft = name }
+            .onSubmit(commit)
+            .onChange(of: focused) { _, now in if !now { commit() } }
+            .onDisappear(perform: commit)
+    }
+
+    private func commit() {
+        guard draft != name, !rename(draft) else { return }
+        draft = name
     }
 }

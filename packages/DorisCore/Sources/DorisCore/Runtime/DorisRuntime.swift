@@ -37,6 +37,7 @@ public final class DorisRuntime {
     ///   CloudKit  →  on-disk no-CloudKit  →  in-memory
     /// so the app still launches in some usable state.
     public lazy var container: ModelContainer = {
+        HistoryRecorder.install()
         let userWantsCloudKit = SyncSettings.shared.cloudKitEnabled
 
         // Defensive gate: SwiftData's CloudKit mirror traps the process

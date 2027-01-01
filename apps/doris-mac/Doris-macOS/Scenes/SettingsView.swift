@@ -182,11 +182,9 @@ struct SettingsView: View {
         SyncSettingsTab()
     }
 
-    /// Archived tab — archived notes, kept indefinitely, which the user
-    /// can restore or permanently delete. (Once labelled "Recently
-    /// Deleted", from when archives expired after 30 days.)
+    /// Archived tab — the same archive as the main window's 已归档.
     private var recentlyDeletedTab: some View {
-        MacRecentlyDeletedTab()
+        ArchivePane().padding(12)
     }
 
     private var sidebarTab: some View {
@@ -467,116 +465,6 @@ private struct SyncSettingsTab: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             isSyncing = false
         }
-    }
-}
-
-// MARK: - Archived tab
-
-@MainActor
-private struct MacRecentlyDeletedTab: View {
-    @Environment(\.modelContext) private var ctx
-
-    @Query(
-        // Exclude trashed notes so "Delete All" (which soft-deletes
-        // archived items by setting `deleted = true`) makes them
-        // disappear from this view immediately. Without the
-        // `!note.deleted` clause the records linger here because
-        // `archived` stays true after soft-delete, and the user sees
-        // "nothing happened".
-        filter: #Predicate<Note> { note in note.archived && note.deletedAt == nil },
-        sort: [SortDescriptor(\Note.updatedAt, order: .reverse)]
-    )
-    private var archived: [Note]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if archived.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "archivebox")
-                        .font(.system(size: 32))
-                        .foregroundStyle(.secondary)
-                    Text(L("No archived tasks.", "暂无归档任务。"))
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                    Text(L("Tasks archived on any of your devices appear here and are kept until you delete them.",
-                           "在任意设备上归档的任务都会出现在这里，一直保留到你手动删除。"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                HStack {
-                    Text(L("\(archived.count) archived", "已归档 \(archived.count) 个任务"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L("Delete All", "全部删除"), role: .destructive) {
-                        // SOFT delete, not ctx.delete — see SchemaV1/Note.swift
-                        // notes on the two-flag scheme. Hard-deleting via
-                        // `ctx.delete` here races against the other
-                        // device's CloudKit mirror: if iOS still has these
-                        // notes locally and does a sync poke before our
-                        // tombstone propagates, its "still-alive" copy
-                        // resurrects the records on the cloud and they
-                        // re-appear on every device. Setting deleted=true
-                        // + touch is a regular CloudKit update — every
-                        // device sees "this is now in trash" with a
-                        // monotonic updatedAt. `SyncTimer.purgeTombstones`
-                        // hard-deletes them 30 days later, once every
-                        // device has caught up.
-                        let now = Date()
-                        for n in archived {
-                            n.deleted = true
-                            n.deletedAt = now
-                            n.updatedAt = now
-                        }
-                        try? ctx.save()
-                    }
-                    .foregroundStyle(.red)
-                }
-                List {
-                    ForEach(archived) { note in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(note.title.isEmpty ? L("Untitled", "无标题") : note.title)
-                                    .font(.body)
-                                    .lineLimit(1)
-                                Text(note.updatedAt, style: .relative)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button(L("Restore", "恢复")) {
-                                note.archived = false
-                                note.touch()
-                                try? ctx.save()
-                            }
-                            .controlSize(.small)
-                            .foregroundStyle(Color.accentColor)
-                            Button(L("Delete", "删除")) {
-                                // Same soft-delete reasoning as Delete All
-                                // above. Single-note hard delete used to
-                                // race CloudKit mirror sync too, just less
-                                // visibly because one note re-appearing
-                                // looked like "I forgot to click delete".
-                                let now = Date()
-                                note.deleted = true
-                                note.deletedAt = now
-                                note.updatedAt = now
-                                try? ctx.save()
-                            }
-                            .controlSize(.small)
-                            .foregroundStyle(.red)
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-            }
-        }
-        .padding(8)
     }
 }
 

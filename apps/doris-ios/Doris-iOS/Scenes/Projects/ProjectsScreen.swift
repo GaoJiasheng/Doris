@@ -30,6 +30,7 @@ struct ProjectsScreen: View {
     @State private var showingNew = false
     @State private var showArchived = false
     @State private var confirmDelete: Folder?
+    @State private var openArchived: HistoryTarget?
 
     private var live: [Folder] { projects.filter(\.isLiveProject) }
     private var archived: [Folder] { projects.filter { $0.archivedAt != nil } }
@@ -74,6 +75,7 @@ struct ProjectsScreen: View {
             }
             .navigationDestination(for: ProjectRoute.self) { ProjectDestination(route: $0) }
         }
+        .sheet(item: $openArchived) { ArchivedNotesSheet(start: $0) }
         .sheet(isPresented: $showingNew) {
             NewProjectSheet(position: (projects.map(\.position).max() ?? -1) + 1) { p in
                 path.append(ProjectRoute.project(p.id))
@@ -189,14 +191,26 @@ struct ProjectsScreen: View {
             if showArchived {
                 ForEach(archived) { p in
                     HStack(spacing: 10) {
-                        RoundedRectangle(cornerRadius: 3).fill(p.tint.opacity(0.6)).frame(width: 10, height: 10)
-                        Text(p.displayName)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
+                        Button { openArchived = HistoryTarget(p.id) } label: {
+                            HStack(spacing: 10) {
+                                RoundedRectangle(cornerRadius: 3).fill(p.tint.opacity(0.6)).frame(width: 10, height: 10)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.displayName)
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(.primary.opacity(0.7))
+                                    if let at = p.archivedAt {
+                                        Text(L("Archived ", "归档于 ") + DayKey.of(at))
+                                            .font(.system(size: 11.5).monospacedDigit())
+                                            .foregroundStyle(.primary.opacity(0.45))
+                                    }
+                                }
+                                Spacer()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         Button(L("Restore", "恢复")) {
-                            p.archivedAt = nil
-                            p.position = (live.map(\.position).max() ?? -1) + 1
+                            p.unarchiveProject(among: projects)
                             ProjectOps.commit(p, in: ctx)
                         }
                         .font(.system(size: 13, weight: .semibold))

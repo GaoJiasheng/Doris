@@ -727,109 +727,38 @@ struct NotesScreen: View {
 
 // MARK: - Archived notes sheet
 
-private struct ArchivedNotesSheet: View {
+/// The archive: search, time filter, full content and history.
+struct ArchivedNotesSheet: View {
+    /// Opens straight on this item (an archived project).
+    var start: HistoryTarget?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var ctx
-
-    @Query(
-        // Exclude trashed entries — see SettingsView.MacRecentlyDeletedTab
-        // for the rationale. After "Delete All" the row is set to
-        // `deleted = true` (soft-delete) so it survives sync race; the
-        // archived sheet should treat it as gone immediately.
-        filter: #Predicate<Note> { note in note.archived && note.deletedAt == nil },
-        sort: [SortDescriptor(\Note.updatedAt, order: .reverse)]
-    )
-    private var archived: [Note]
+    @State private var path: [HistoryTarget] = []
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if archived.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "archivebox")
-                            .font(.system(size: 36))
-                            .foregroundStyle(.primary.opacity(0.3))
-                        Text(L("No archived tasks", "暂无归档任务"))
-                            .font(.subheadline)
-                            .foregroundStyle(.primary.opacity(0.55))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List {
-                        ForEach(archived) { note in
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(note.title.isEmpty ? L("Untitled", "无标题") : note.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                    Text(note.updatedAt, style: .relative)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button(L("Restore", "恢复")) {
-                                    note.archived = false
-                                    note.touch()
-                                    try? ctx.save()
-                                }
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(CyberPalette.neonCyan)
-                                .buttonStyle(.plain)
-                            }
-                            .listRowBackground(Color(light: .white, dark: Color.white.opacity(0.04)))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    // Soft-delete instead of ctx.delete so
-                                    // CloudKit mirror doesn't resurrect
-                                    // the row from another device's local
-                                    // copy. SyncTimer.purgeTombstones
-                                    // hard-deletes 30 days after deletedAt.
-                                    let now = Date()
-                                    note.deleted = true
-                                    note.deletedAt = now
-                                    note.updatedAt = now
-                                    try? ctx.save()
-                                } label: {
-                                    Label(L("Delete", "删除"), systemImage: "trash")
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
+        NavigationStack(path: $path) {
+            ArchiveBrowser { path.append($0) }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .background { CyberBackground().ignoresSafeArea() }
+                .navigationTitle(L("Archived", "已归档"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { done }
+                .navigationDestination(for: HistoryTarget.self) { target in
+                    ArchiveDetail(target: target, onOpen: { path.append($0) },
+                                  onClose: { if !path.isEmpty { path.removeLast() } })
+                        .padding(.horizontal, 18)
+                        .padding(.top, 8)
+                        .background { CyberBackground().ignoresSafeArea() }
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { done }
                 }
-            }
-            .background { CyberBackground().ignoresSafeArea() }
-            .navigationTitle(L("Archived", "已归档"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("Done", "完成")) { dismiss() }
-                        .foregroundStyle(CyberPalette.neonCyan)
-                }
-                if !archived.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(role: .destructive) {
-                            // Soft-delete; see equivalent comment in
-                            // SettingsView.swift (Mac) for the CloudKit
-                            // race rationale. Items disappear from this
-                            // view immediately because the @Query for
-                            // `archived` excludes `deleted=true`.
-                            let now = Date()
-                            for n in archived {
-                                n.deleted = true
-                                n.deletedAt = now
-                                n.updatedAt = now
-                            }
-                            try? ctx.save()
-                        } label: {
-                            Text(L("Delete All", "全部删除"))
-                                .foregroundStyle(.red)
-                        }
-                    }
-                }
-            }
+        }
+        .onAppear { if let start, path.isEmpty { path = [start] } }
+    }
+
+    private var done: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(L("Done", "完成")) { dismiss() }.foregroundStyle(CyberPalette.neonCyan)
         }
     }
 }

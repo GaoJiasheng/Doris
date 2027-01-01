@@ -277,10 +277,14 @@ public actor SyncTimer {
         ))) ?? []
         guard !stale.isEmpty else { return }
         NoteImageStore.detachSharedImages(from: stale, context: context)
-        for note in stale {
-            context.delete(note)
+        // Save what the user is doing first, so it isn't logged as ours.
+        if context.hasChanges { try? context.save() }
+        HistoryRecorder.$actor.withValue(.system) {
+            for note in stale {
+                context.delete(note)
+            }
+            try? context.save()
         }
-        try? context.save()
         DorisLog.sync.debug("purged \(stale.count) trashed note(s)")
     }
 }

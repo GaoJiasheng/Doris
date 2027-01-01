@@ -23,10 +23,11 @@ struct NewProjectItemForm: View {
     @State private var detail = ""
     @FocusState private var titleFocused: Bool
 
-    init(project: Folder, initialKind: ProjectItemKind? = nil, onDone: @escaping (Note?) -> Void) {
+    init(project: Folder, initialKind: ProjectItemKind? = nil, group: String = "", onDone: @escaping (Note?) -> Void) {
         self.project = project
         self.initialKind = initialKind
         self.onDone = onDone
+        _section = State(initialValue: group)
     }
 
     private var bothOn: Bool { project.todosEnabled && project.habitsEnabled }

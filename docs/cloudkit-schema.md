@@ -6,7 +6,7 @@ All records live in the **private database** of `iCloud.com.gavin.doris`.
 
 | Zone           | Contents                                                    | Managed by |
 | -------------- | ----------------------------------------------------------- | ---------- |
-| `NotesZone`    | Folder, Note, ChecklistItem, Tag (synced via SwiftData)     | SwiftData mirror |
+| `NotesZone`    | Folder, Note, ChecklistItem, Tag, HabitCheck, ReviewEntry, HistoryEvent (synced via SwiftData) | SwiftData mirror |
 | `MessagesZone` | Message + message-scoped Attachment (synced via SwiftData)  | SwiftData mirror |
 | `OutboxZone`   | `CK_OutboxItem` records (raw CloudKit)                      | `OutboxPublisher` |
 | `DevicesZone`  | `CK_Device` records (raw CloudKit)                          | `DeviceRegistry` |

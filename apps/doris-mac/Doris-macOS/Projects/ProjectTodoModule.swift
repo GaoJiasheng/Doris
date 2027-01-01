@@ -35,9 +35,7 @@ struct ProjectTodoModule: View {
     private var done: [Note] {
         todos.filter(\.done).sorted { ($0.completedAt ?? $0.updatedAt) > ($1.completedAt ?? $1.updatedAt) }
     }
-    private var groups: [(name: String, items: [Note])] {
-        ProjectEdit.grouped(open, sections: project.sections)
-    }
+    private var groups: [Folder.ItemGroup] { project.itemGroups(open, siblings: todos) }
     /// Rows on screen, top to bottom — what ↑/↓ walk.
     private var visible: [Note] { groups.flatMap(\.items) + (showDone ? done : []) }
 
@@ -57,15 +55,22 @@ struct ProjectTodoModule: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(groups, id: \.name) { g in
+                ForEach(groups) { g in
                     if !g.name.isEmpty {
-                        groupHeader(g.name)
+                        ProjectGroupBar(project: project, name: g.name, count: g.items.count,
+                                        tint: ProjectTint.color(for: project),
+                                        onAdd: { add(after: nil, section: g.name) },
+                                        onDropItem: { ProjectEdit.drop($0, into: g.name, of: project, habit: false, ctx) })
                     }
                     ForEach(g.items) { n in row(n) }
                 }
             }
 
-            addButton(section: "")
+            HStack(spacing: 8) {
+                addButton(section: "")
+                NewGroupButton(project: project)
+            }
+            .padding(.top, 6)
 
             if !done.isEmpty {
                 Button {
@@ -95,27 +100,6 @@ struct ProjectTodoModule: View {
             pendingFocusID = nil
             focusedID = target
         }
-    }
-
-    private func groupHeader(_ name: String) -> some View {
-        HStack(spacing: 6) {
-            Text(name)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.primary.opacity(0.55))
-            Spacer()
-            Button { add(after: nil, section: name) } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.primary.opacity(0.45))
-                    .frame(width: 18, height: 18)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(L("Add a to-do to \(name)", "在「\(name)」里添加待办"))
-        }
-        .padding(.top, 10)
-        .padding(.bottom, 2)
-        .padding(.horizontal, 8)
     }
 
     @ViewBuilder
@@ -174,7 +158,6 @@ struct ProjectTodoModule: View {
             .overlay(Capsule().stroke(CyberPalette.neonCyan.opacity(0.35), lineWidth: 0.6))
         }
         .buttonStyle(.plain)
-        .padding(.top, 6)
     }
 
     // MARK: Mutations

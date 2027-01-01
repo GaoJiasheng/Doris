@@ -103,7 +103,8 @@ public final class NotificationRouter {
     /// Run an agent's tool call on the main context — the one the UI reads,
     /// so the change shows at once — and answer the waiting `doris mcp`.
     private func handleAgentCall(_ payload: IPCAgentCallPayload, requestID: UUID) {
-        let outcome = agentRunner.run(tool: payload.tool, arguments: payload.arguments)
+        let outcome = agentRunner.run(tool: payload.tool, arguments: payload.arguments,
+                                      client: AgentClient(payload.client).displayName)
         Self.respond(to: requestID, with: outcome.result)
         guard !outcome.changes.isEmpty else { return }
         onAgentChanges?(outcome.changes)

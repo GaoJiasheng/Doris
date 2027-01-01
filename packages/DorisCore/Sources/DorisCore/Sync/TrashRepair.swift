@@ -59,7 +59,7 @@ public enum TrashRepair {
             }
         }
         do {
-            try context.save()
+            try HistoryRecorder.$actor.withValue(.system) { try context.save() }
             defaults.set(true, forKey: doneKey)
             DorisLog.sync.info("trash repair: kept \(kept), back in trash \(trashed)")
         } catch {

@@ -634,7 +634,16 @@ private struct MainNotesList: View {
 
     var body: some View {
         Group {
-            if wide {
+            if filter == .archived {
+                // The archive has its own search, filters and read-only
+                // pages, so it takes the whole width.
+                VStack(spacing: 10) {
+                    filterBar
+                    ArchivePane()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            } else if wide {
                 twoColumns
             } else if let editing {
                 InlineNoteEditor(note: editing) {
@@ -657,7 +666,10 @@ private struct MainNotesList: View {
         // Opened from elsewhere (focus ring, a banner): into the right
         // column when there is one.
         .onChange(of: editing) { _, open in
-            if open != nil { backlogOpen = false }
+            if open != nil {
+                backlogOpen = false
+                if filter == .archived { filter = .active }
+            }
             if wide, let open { select(open); editing = nil }
         }
         // Clicking a row (which puts the caret in its title) shows it on the

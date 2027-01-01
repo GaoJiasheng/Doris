@@ -6,6 +6,46 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
+## 1.16.0 — 2027-01-01
+
+macOS and iOS together, both 1.16.0 (Mac 55, iOS 56). New CloudKit record
+type `CD_HistoryEvent`, deployed to Production before release.
+
+### New
+
+- **History (操作记录).** Every operation on a to-do, habit or project is kept
+  for good with its time, device and who did it (the user, an agent by name,
+  or Doris itself): create, retitle, edit, schedule, complete, reopen, tick,
+  move, pin, archive, restore, trash, purge. `HistoryRecorder` compares each
+  save with the store, so no button has to remember to log; typing within
+  five minutes is one line. History outlives the item. Older items show the
+  times they already carried; a missing archive time falls back to the last
+  change, marked 估计值. Nothing is written for them until such a time would
+  be overwritten, so devices can't each add a copy.
+- **Archive page (已归档)**, same on Mac, iPhone and iPad: to-dos and projects
+  together, search in titles and content, time filter, full read-only
+  content with the timeline, and a tab with the log of everything. Archived
+  projects open. A clock button in the editors and project settings shows
+  one item's history.
+- **MCP:** `get_history`; `list_tasks` view `archived`; `get_task` includes
+  the history; projects carry created / archived times.
+- **Project groups (分组), finished.** An empty group now shows on the project
+  page (it used to stay invisible until something was in it, with no way on
+  the Mac to put anything there). Create, rename, reorder and delete groups
+  on the page; move items by menu or, on the Mac, by dragging.
+
+### Fixed
+
+- Archiving from the iPhone or the Mac editor didn't record the time.
+- 「全部删除」 in the archive is gone; deleting one archived item asks first.
+- A deleted project can be restored, with what went to the trash with it.
+- An agent's `update_task` with one bad argument could leave the task
+  half-changed; completing or archiving again overwrote the first time.
+- Mac project settings: group names couldn't contain a space while typing,
+  and renaming onto another group's name merged the two.
+
+---
+
 ## 1.15.1 — 2026-12-23
 
 macOS and iOS together, both 1.15.1 (Mac 54, iOS 55). No CloudKit schema change.

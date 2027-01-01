@@ -247,6 +247,28 @@
   // `gh: true` for versions with a GitHub release (1.8.0 onward).
   // ---------------------------------------------------------------------
   const RELEASES = [
+    { v: "1.16.0", date: "2027-01-01", gh: true,
+      zh: { title: "每一步操作都有记录;归档能搜索、能点开;项目分组更好用",
+        new: [
+          ["操作记录。", "待办、习惯和项目的每一步操作都会记下来:新建、改标题、改日期、完成、重开、移动、归档、恢复、删除,精确到秒,带上是哪台设备、是你还是哪个 agent 改的。内容彻底删除后,记录仍然保留。编辑页和项目设置里点时钟按钮就能看。升级后开始记录;更早的内容会显示当时留下的时间,没有准确归档时间的标为「估计值」。"],
+          ["新的归档页。", "归档的待办和项目放在一起,可以搜标题和正文、按时间筛选,点开能看到完整内容和操作时间线。还有一个「操作记录」标签,汇总所有操作。Mac、iPhone、iPad 都一样。"],
+          ["agent 也能查。", "可以问 Claude Code、Codex「上周我完成了哪些待办」「这个任务是什么时候归档的」。已经接入的升级后新开会话就行。"] ],
+        improved: [
+          ["项目分组。", "新建的空分组现在会直接显示在项目页上。可以在项目页新建、改名、排序和删除分组,用菜单把待办和习惯移到分组里,Mac 上也可以直接拖过去。"],
+          ["不容易误删。", "归档里去掉了「全部删除」,删除已归档的内容要先确认。删掉的项目可以恢复,里面的待办会一起回来(待办在回收站保留 30 天)。"] ],
+        fixed: [
+          ["从 iPhone 或 Mac 编辑页归档时,现在会记下归档时间。", "以前漏记了。"] ] },
+      en: { title: "Every change is recorded; an archive you can search and open; better project groups",
+        new: [
+          ["History.", "Every change to a to-do, habit or project is kept: created, retitled, rescheduled, completed, reopened, moved, archived, restored, deleted. Each has its time to the second, the device, and whether it was you or an agent. It stays even after the item is deleted for good. Click the clock button in an editor or in project settings to see it. Recording starts once you update; older items show the times they already had, and a missing archive time is marked as estimated."],
+          ["A new archive.", "Archived to-dos and projects are in one place. Search titles and content, filter by time, and open anything to see its full content and timeline. A History tab lists every change. It's the same on Mac, iPhone and iPad."],
+          ["Agents can look things up.", "Ask Claude Code or Codex “what did I finish last week” or “when was this archived”. Already connected? Just update and start a new session."] ],
+        improved: [
+          ["Project groups.", "A new, empty group now shows on the project page. Create, rename, reorder and delete groups right there, and move to-dos and habits into them from the menu, or by dragging on the Mac."],
+          ["Harder to delete by mistake.", "“Delete All” is gone from the archive, and deleting an archived item asks first. A deleted project can be restored along with its to-dos, which stay in the trash for 30 days."] ],
+        fixed: [
+          ["Archiving from the iPhone or the Mac editor now records the time.", "It used to be left out."] ] } },
+
     { v: "1.15.1", date: "2026-12-23", gh: true,
       zh: { title: "今日页的「项目进展」;agent 能建项目了;新的接入手册",
         new: [

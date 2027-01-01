@@ -40,12 +40,21 @@ private struct NoteContextMenuModifier: ViewModifier {
     @ObservedObject private var lang = LanguageSettings.shared
     @State private var showDatePicker = false
     @State private var confirmingPermanentDelete = false
+    @State private var confirmingArchivedDelete = false
 
     func body(content: Content) -> some View {
         content
             .contextMenu { menu }
             .popover(isPresented: $showDatePicker, arrowEdge: .trailing) {
                 datePickerPopover
+            }
+            .alert(L("Delete this archived task?", "删除这个已归档的任务？"),
+                   isPresented: $confirmingArchivedDelete) {
+                Button(L("Delete", "删除"), role: .destructive) { note.trash(); try? ctx.save() }
+                Button(L("Cancel", "取消"), role: .cancel) {}
+            } message: {
+                Text(L("It moves to the trash and is deleted for good after 30 days. Its history stays.",
+                       "会移到回收站，30 天后彻底删除。操作记录会一直保留。"))
             }
             .alert(L("Permanently delete?", "彻底删除？"),
                    isPresented: $confirmingPermanentDelete) {
@@ -121,6 +130,7 @@ private struct NoteContextMenuModifier: ViewModifier {
                 }
             }
             moveToProjectMenu
+            MoveToGroupMenu(note: note)
             if let openEditor = onOpenEditor {
                 Button { openEditor() } label: {
                     Label(L("Open editor", "打开编辑器"), systemImage: "doc.text")
@@ -149,10 +159,7 @@ private struct NoteContextMenuModifier: ViewModifier {
                 )
             }
             Button(role: .destructive) {
-                let now = Date()
-                note.deleted = true
-                note.deletedAt = now
-                note.updatedAt = now
+                if note.archived { confirmingArchivedDelete = true } else { note.trash() }
             } label: {
                 Label(L("Move to trash", "移到回收站"), systemImage: "trash")
             }

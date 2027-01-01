@@ -36,16 +36,16 @@ enum MCPCatalog {
     static func tools() -> [[String: Any]] {
         [
             tool(.listTasks, "List tasks",
-                 "List the user's tasks in Doris (pass `project` for one project's to-dos). `view`: today = overdue + due today + pinned (what \"today\" means in Doris); upcoming = due after today; open = everything not done (default); done = recently completed; all. `query` matches title, notes and items. Returns each task's id for the other tools.",
+                 "List the user's tasks in Doris (pass `project` for one project's to-dos). `view`: today = overdue + due today + pinned (what \"today\" means in Doris); upcoming = due after today; open = everything not done (default); done = recently completed; archived = put away, newest first; all = open and done. `query` matches title, notes and items. Returns each task's id for the other tools.",
                  properties: [
-                    "view": ["type": "string", "enum": ["today", "upcoming", "open", "done", "all"],
+                    "view": ["type": "string", "enum": ["today", "upcoming", "open", "done", "archived", "all"],
                              "description": "Which tasks. Default: open."],
                     "query": ["type": "string", "description": "Words to look for; a task matches when all of them appear in its title, notes or items."],
                     "project": ["type": "string", "description": "Only this project's to-dos (name or id), undated ones included."],
                     "limit": ["type": "integer", "minimum": 1, "maximum": 100, "description": "At most this many (default 30)."],
                  ]),
             tool(.getTask, "Read a task",
-                 "Read one task in full: notes, numbered checklist items (the numbers check_item takes), due day, pinned and done state.",
+                 "Read one task in full: notes, numbered checklist items (the numbers check_item takes), due day, pinned and done state, and what was done to it when.",
                  properties: ["id": idProperty], required: ["id"]),
             tool(.createTask, "Create a task",
                  "Add a task to Doris — to the to-do list, or into a project with `project`. Search with list_tasks first and update an existing task rather than duplicating it. Put the steps of one goal in `items` — they become a checklist inside this one task. Write in the user's language.",
@@ -100,6 +100,16 @@ enum MCPCatalog {
                     "sections": ["type": "array", "items": ["type": "string"], "description": "Optional groups for its to-dos, in order."],
                     "principles": ["type": "array", "items": ["type": "string"], "description": "Optional principles to keep in mind."],
                  ], required: ["name"]),
+            tool(.getHistory, "Look up history",
+                 "When things happened: every operation on the user's tasks, habits and projects, newest first, with its time, device and who did it — archived and deleted ones included. Filter with any of these.",
+                 properties: [
+                    "id": ["type": "string", "description": "One task or project."],
+                    "query": ["type": "string", "description": "Words in the title or the change."],
+                    "action": ["type": "string", "description": "created, renamed, edited, scheduled, completed, reopened, moved, archived, unarchived, trashed, restored or purged."],
+                    "since": ["type": "string", "description": "First day: YYYY-MM-DD, today."],
+                    "until": ["type": "string", "description": "Last day, included."],
+                    "limit": ["type": "integer", "minimum": 1, "maximum": 200, "description": "Default 50."],
+                 ]),
         ]
     }
 

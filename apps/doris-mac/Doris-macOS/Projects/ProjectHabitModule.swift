@@ -14,6 +14,7 @@ struct ProjectHabitModule: View {
     @Query private var items: [Note]
     @Query(filter: #Predicate<HabitCheck> { $0.voidedAt == nil }) private var checks: [HabitCheck]
     @State private var adding = false
+    @State private var addingTo = ""
 
     init(project: Folder, onOpen: @escaping (Note) -> Void) {
         self.project = project
@@ -47,20 +48,22 @@ struct ProjectHabitModule: View {
                     .padding(.vertical, 4)
             }
 
-            ForEach(ProjectEdit.grouped(habits, sections: project.sections), id: \.name) { g in
+            // With to-dos on, a new group waits to be filled there.
+            ForEach(project.itemGroups(habits, siblings: habits)
+                .filter { !$0.items.isEmpty || !project.todosEnabled }) { g in
                 if !g.name.isEmpty {
-                    Text(g.name)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.primary.opacity(0.55))
-                        .padding(.top, 8)
-                        .padding(.horizontal, 4)
+                    ProjectGroupBar(project: project, name: g.name, count: g.items.count,
+                                    tint: ProjectTint.color(for: project),
+                                    onAdd: { addingTo = g.name; adding = true },
+                                    onDropItem: { ProjectEdit.drop($0, into: g.name, of: project, habit: true, ctx) })
                 }
                 ForEach(g.items) { h in
                     if let s = stats[h.id] { HabitRow(habit: h, stats: s) { onOpen(h) } }
                 }
             }
 
-            Button { adding = true } label: {
+            HStack(spacing: 8) {
+            Button { addingTo = ""; adding = true } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "plus").font(.system(size: 10, weight: .bold))
                     Text(L("Add habit", "添加习惯")).font(.caption2.weight(.medium))
@@ -72,10 +75,12 @@ struct ProjectHabitModule: View {
                 .overlay(Capsule().stroke(CyberPalette.neonCyan.opacity(0.35), lineWidth: 0.6))
             }
             .buttonStyle(.plain)
-            .padding(.top, 6)
             .popover(isPresented: $adding, arrowEdge: .bottom) {
-                NewProjectItemForm(project: project, initialKind: .habit) { _ in adding = false }
+                NewProjectItemForm(project: project, initialKind: .habit, group: addingTo) { _ in adding = false }
             }
+            if !project.todosEnabled { NewGroupButton(project: project) }
+            }
+            .padding(.top, 6)
         }
     }
 }
@@ -143,6 +148,7 @@ struct HabitRow: View {
                 Button(L("Didn't", "没做到")) { HabitStore.mark(habit, delta: -1, in: ctx) }
             }
             Divider()
+            MoveToGroupMenu(note: habit)
             Button(L("Move to trash", "移到回收站"), role: .destructive) { ProjectEdit.trash(habit, ctx) }
         }
     }

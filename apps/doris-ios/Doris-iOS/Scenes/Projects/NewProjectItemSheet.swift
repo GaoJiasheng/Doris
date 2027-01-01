@@ -26,8 +26,9 @@ struct NewProjectItemSheet: View {
     @State private var detail = ""
     @FocusState private var titleFocused: Bool
 
-    init(project: Folder, kind: ProjectItemKind) {
+    init(project: Folder, kind: ProjectItemKind, group: String = "") {
         self.project = project
+        _section = State(initialValue: group)
         // Only what the project has switched on.
         let k: ProjectItemKind = kind == .habit && !project.habitsEnabled ? .todo
             : kind == .todo && !project.todosEnabled ? .habit : kind

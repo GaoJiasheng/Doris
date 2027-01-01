@@ -155,6 +155,11 @@ struct NoteDetailScreen: View {
                     }
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                HistoryButton(id: note.id) {
+                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.primary.opacity(0.6))
+                }
+            }
             // Archive, not delete. This was a trash-can "Delete" that
             // actually archived — harmless while archives expired after 30
             // days, misleading once they're kept for good. Deleting for real

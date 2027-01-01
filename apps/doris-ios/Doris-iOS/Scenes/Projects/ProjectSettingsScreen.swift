@@ -52,6 +52,13 @@ struct ProjectSettingsScreen: View {
         .background { CyberBackground().ignoresSafeArea() }
         .navigationTitle(L("Project settings", "项目设置"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                HistoryButton(id: project.id) {
+                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.primary.opacity(0.7))
+                }
+            }
+        }
         .alert(promptTitle, isPresented: $showingPrompt) {
             TextField(L("Name", "名称"), text: $draft)
             Button(L("OK", "好")) { applyPrompt() }
@@ -144,22 +151,16 @@ struct ProjectSettingsScreen: View {
     }
 
     private func moveGroup(_ i: Int, by d: Int) {
-        var s = project.sections
-        guard s.indices.contains(i), s.indices.contains(i + d) else { return }
-        s.swapAt(i, i + d)
-        project.sections = s
+        let s = project.sections
+        guard s.indices.contains(i) else { return }
+        project.moveGroup(s[i], by: d)
         ProjectOps.commit(project, in: ctx, notify: false)
     }
 
     private func deleteGroup(_ i: Int) {
-        var s = project.sections
+        let s = project.sections
         guard s.indices.contains(i) else { return }
-        let name = s.remove(at: i)
-        for n in project.notes ?? [] where n.projectSection == name {
-            n.projectSection = ""
-            n.touch()
-        }
-        project.sections = s
+        project.deleteGroup(s[i])
         ProjectOps.commit(project, in: ctx, notify: false)
     }
 
@@ -347,18 +348,9 @@ struct ProjectSettingsScreen: View {
         guard !t.isEmpty, let p = prompt else { return }
         switch p {
         case .newGroup:
-            guard !project.sections.contains(t) else { return }
-            project.sections = project.sections + [t]
+            guard project.addGroup(t) else { return }
         case .renameGroup(let i):
-            var s = project.sections
-            guard s.indices.contains(i), !s.contains(t) else { return }
-            let old = s[i]
-            s[i] = t
-            for n in project.notes ?? [] where n.projectSection == old {
-                n.projectSection = t
-                n.touch()
-            }
-            project.sections = s
+            guard project.sections.indices.contains(i), project.renameGroup(project.sections[i], to: t) else { return }
         case .newQuestion(let kind):
             project.reviewQuestions = project.reviewQuestions + [ReviewQuestion(kind: kind, title: t)]
         case .renameQuestion(let id):

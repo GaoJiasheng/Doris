@@ -18,6 +18,8 @@ struct ProjectsTabView: View {
     @AppStorage("doris.projects.lastSelected") private var lastSelected = ""
     @State private var creating = false
     @State private var showArchived = false
+    /// An archived project (and items in it) open on the right.
+    @State private var archivedPath: [HistoryTarget] = []
 
     private var live: [Folder] { ProjectEdit.live(folders) }
     private var archived: [Folder] {
@@ -37,7 +39,22 @@ struct ProjectsTabView: View {
                 .frame(width: 210)
             Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
             Group {
-                if let p = selected {
+                if let target = archivedPath.last {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Button { archivedPath.removeLast() } label: {
+                            Label(L("Back", "返回"), systemImage: "chevron.left")
+                                .font(.system(size: 12, weight: .semibold))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.escape, modifiers: [])
+                        ArchiveDetail(target: target, onOpen: { archivedPath.append($0) },
+                                      onClose: { archivedPath.removeLast() })
+                            .id(target)
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.top, 16)
+                } else if let p = selected {
                     ProjectDetailView(project: p)
                         .id(p.id)
                 } else {
@@ -47,6 +64,7 @@ struct ProjectsTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: selectedID) { _, id in
+            archivedPath = []
             if let id { lastSelected = id.uuidString }
         }
     }
@@ -91,6 +109,7 @@ struct ProjectsTabView: View {
     }
 
     private func select(_ p: Folder) {
+        archivedPath = []
         selectedID = p.id
         lastSelected = p.id.uuidString
     }
@@ -191,12 +210,24 @@ struct ProjectsTabView: View {
             if showArchived {
                 ForEach(archived) { p in
                     HStack(spacing: 8) {
-                        Circle().fill(ProjectTint.color(for: p).opacity(0.6)).frame(width: 7, height: 7)
-                        Text(p.name).font(.system(size: 12)).lineLimit(1)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer(minLength: 4)
+                        Button { archivedPath = [HistoryTarget(p.id)] } label: {
+                            HStack(spacing: 8) {
+                                Circle().fill(ProjectTint.color(for: p).opacity(0.6)).frame(width: 7, height: 7)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(p.name).font(.system(size: 12)).lineLimit(1)
+                                        .foregroundStyle(.primary.opacity(0.7))
+                                    if let at = p.archivedAt {
+                                        Text(DayKey.of(at)).font(.system(size: 10.5).monospacedDigit())
+                                            .foregroundStyle(.primary.opacity(0.45))
+                                    }
+                                }
+                                Spacer(minLength: 4)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         Button(L("Restore", "恢复")) {
-                            p.archivedAt = nil
+                            p.unarchiveProject(among: folders)
                             ProjectEdit.commit(p, ctx)
                             select(p)
                         }

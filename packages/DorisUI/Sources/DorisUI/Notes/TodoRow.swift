@@ -64,6 +64,7 @@ public struct TodoRow: View {
     @ObservedObject private var focus = FocusTimer.shared
     @State private var hovering = false
     @State private var confirmingDelete = false
+    @State private var confirmingArchivedDelete = false
     @State private var isDropTarget = false
 
     public init(
@@ -330,9 +331,17 @@ public struct TodoRow: View {
         .onTapGesture {
             focused.wrappedValue = note.id
         }
-        // Confirmation alert — only used for PERMANENT delete (from
-        // the Trash view). Soft-delete (Active/Archived → Trash) goes
-        // through silently because Trash is recoverable.
+        .alert(L("Delete this archived task?", "删除这个已归档的任务？"),
+               isPresented: $confirmingArchivedDelete) {
+            Button(L("Delete", "删除"), role: .destructive) { note.trash(); try? ctx.save() }
+            Button(L("Cancel", "取消"), role: .cancel) {}
+        } message: {
+            Text(L("It moves to the trash and is deleted for good after 30 days. Its history stays.",
+                   "会移到回收站，30 天后彻底删除。操作记录会一直保留。"))
+        }
+        // PERMANENT delete, from the Trash view. Trashing an active row goes
+        // through silently because Trash is recoverable; an archived one
+        // asks first (above) — the archive is meant to be kept.
         .alert(L("Permanently delete?", "彻底删除？"),
                isPresented: $confirmingDelete) {
             Button(L("Delete forever", "彻底删除"), role: .destructive) {
@@ -425,20 +434,19 @@ public struct TodoRow: View {
         }
     }
 
-    /// Right action: trash / permanent-delete. In active/archived
-    /// view, soft-delete goes through with no confirmation (the row
-    /// is recoverable from Trash). In trash view, this is the
+    /// Right action: trash / permanent-delete. Trashing an active row
+    /// goes through with no confirmation (it's recoverable from Trash);
+    /// an archived one asks. In trash view, this is the
     /// destructive permanent-delete path with a confirmation alert.
     @ViewBuilder
     private var deleteActionButton: some View {
         Button {
             if note.isTrashed {
                 confirmingDelete = true   // permanent — needs confirmation
+            } else if note.archived {
+                confirmingArchivedDelete = true
             } else {
-                let now = Date()
-                note.deleted = true
-                note.deletedAt = now
-                note.updatedAt = now
+                note.trash()
             }
         } label: {
             actionIcon(note.isTrashed ? "trash.slash" : "trash",

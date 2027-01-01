@@ -85,13 +85,19 @@ enum ProjectEdit {
         notes.sorted { $0.order != $1.order ? $0.order < $1.order : $0.createdAt < $1.createdAt }
     }
 
-    /// The groups an item list is shown in: "" (no group) first, then the
-    /// project's sections. An item whose section was deleted shows under "".
-    static func grouped(_ items: [Note], sections: [String]) -> [(name: String, items: [Note])] {
-        let known = Set(sections)
-        var out: [(String, [Note])] = [("", items.filter { !known.contains($0.projectSection) })]
-        for s in sections { out.append((s, items.filter { $0.projectSection == s })) }
-        return out.filter { !$0.1.isEmpty }
+    /// Drop `id` into `group` of the project: one of its own items, or (for
+    /// to-dos) one from elsewhere. Lands at the group's end.
+    static func drop(_ id: UUID, into group: String, of project: Folder, habit: Bool, _ ctx: ModelContext) -> Bool {
+        var fd = FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })
+        fd.fetchLimit = 1
+        guard let n = try? ctx.fetch(fd).first, n.isHabit == habit else { return false }
+        if habit && n.project?.id != project.id { return false }
+        n.folder = project
+        n.projectSection = group
+        n.order = nextOrder(project.liveItems.filter { $0.isHabit == habit })
+        n.touch()
+        try? ctx.save()
+        return true
     }
 
     /// Next `order` at the end of a list.
