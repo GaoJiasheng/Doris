@@ -194,7 +194,9 @@ final class AnchorController: NSObject, NotificationPresenter, NSWindowDelegate 
     /// command to land the main window on the same display the user
     /// just clicked from, instead of forcing it onto NSScreen.main.
     var currentScreen: NSScreen? {
-        panel?.screen ?? avatarWindow?.screen
+        // The hidden panel is kept around, and still reports the screen it
+        // was last on.
+        (panel?.isVisible == true ? panel?.screen : nil) ?? avatarWindow?.screen
     }
 
     /// Collapse the expanded dropdown (no-op if already idle). Used as
@@ -222,8 +224,8 @@ final class AnchorController: NSObject, NotificationPresenter, NSWindowDelegate 
     // down. With inline note editing in the dropdown that became
     // user-hostile — the panel would disappear out from under whatever
     // they were typing. We've since moved to "panel stays open until the
-    // user clicks the avatar (or 'X') to close", and rely on the full
-    // panel teardown on close (`tearDownPanelContent`) to flush all
+    // user clicks the avatar (or 'X') to close", and rely on dropping the
+    // panel's content on close (`tearDownPanelContent`) to flush all
     // SwiftUI animators when they're done.
 
     private func buildPanel() {
@@ -477,20 +479,23 @@ final class AnchorController: NSObject, NotificationPresenter, NSWindowDelegate 
         // view tree stops burning CPU — that's the real reason hide
         // is split into "ordered-out + content-torn-down" rather
         // than just `orderOut(nil)`.
+        //
+        // Alpha 0 is a backstop: should the window server keep the panel
+        // on screen anyway, it draws nothing. `showPanel` sets it back to 1.
+        panel.alphaValue = 0
         panel.orderOut(nil)
         tearDownPanelContent()
     }
 
     private func tearDownPanelContent() {
-        // Setting `contentViewController = nil` alone doesn't fully tear
-        // down SwiftUI's hosting tree — the GraphHost / animator state
-        // can outlive the controller, keeping CPU spinning even after
-        // the window is `orderOut`'d. Releasing the entire NSPanel is
-        // the only reliable way to flush every animator. `buildPanel()`
-        // recreates a fresh one on the next `showPanel()` call.
-        panel?.close()
+        // Empty the SwiftUI tree before dropping its host, so nothing in it
+        // keeps animating (and burning CPU) should the host outlive us.
+        //
+        // The panel itself is kept and reused. Closing it and building a new
+        // one per banner leaked: AppKit can keep a closed panel alive, and a
+        // Mac left running collected hundreds of them under the menu bar.
+        (panel?.contentViewController as? NSHostingController<AnyView>)?.rootView = AnyView(EmptyView())
         panel?.contentViewController = nil
-        panel = nil
     }
 
     /// A 2-point rect at the bottom-center of the avatar — the panel scales out from
