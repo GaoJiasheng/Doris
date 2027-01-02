@@ -6,7 +6,10 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
-## Unreleased
+## 1.17.0 — 2027-01-02
+
+macOS and iOS together, both 1.17.0 (57): the build numbers match from here.
+No CloudKit schema change.
 
 ### New
 
@@ -18,6 +21,14 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
   A long dictated paragraph gets its first sentence as the title and keeps the
   full text as content. No due date unless one is picked. 设置 › 一键记待办
   has the setup steps.
+
+### Fixed
+
+- **Mac: notification banners no longer pile up windows.** Each banner built a
+  new panel and closed it, and AppKit could keep closed panels alive; a Mac
+  left running for days collected about 280. One panel is now reused, and it
+  is fully transparent while hidden. Why the old ones stayed on screen was
+  not reproduced.
 
 ---
 

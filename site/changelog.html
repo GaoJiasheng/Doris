@@ -247,6 +247,18 @@
   // `gh: true` for versions with a GitHub release (1.8.0 onward).
   // ---------------------------------------------------------------------
   const RELEASES = [
+    { v: "1.17.0", date: "2027-01-02", gh: true,
+      zh: { title: "iPhone 上按一下按钮就能记待办",
+        new: [
+          ["一键记待办(iPhone、iPad)。", "把「记待办」放到 iPhone 的操作按钮、锁屏或控制中心,在任何 App 里按一下就打开空白输入页,键盘已经弹好,打字或用语音输入法说完,点保存就行。没保存的内容会一直留着,直到你保存或取消。说了一长段也没关系:第一句做标题,全文放进正文。默认不设日期,也可以顺手选今天或明天。设置方法在 Doris 的「设置 › 一键记待办」里。"] ],
+        fixed: [
+          ["Mac 连续运行很多天后,通知横幅会累积大量窗口。", "现在始终只用一个。"] ] },
+      en: { title: "Add a to-do on iPhone with one press",
+        new: [
+          ["One-press to-do (iPhone and iPad).", "Put Add To-Do on the iPhone's Action button, the Lock Screen or Control Center. One press in any app opens an empty page with the keyboard up: type, or dictate with your voice keyboard, then tap Save. Unsaved text stays until you save or cancel. Long dictation is fine: the first sentence becomes the title and the full text goes in the content. There's no due date unless you pick Today or Tomorrow. Setup steps are in Doris under Settings › One-press to-do."] ],
+        fixed: [
+          ["On a Mac left running for days, notification banners piled up windows.", "Doris now keeps just one."] ] } },
+
     { v: "1.16.0", date: "2027-01-01", gh: true,
       zh: { title: "每一步操作都有记录;归档能搜索、能点开;项目分组更好用",
         new: [
