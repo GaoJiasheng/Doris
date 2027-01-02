@@ -6,6 +6,21 @@ Versions follow [semver](https://semver.org). `MARKETING_VERSION` in
 
 ---
 
+## Unreleased
+
+### New
+
+- **One press to a to-do (一键记待办), iPhone and iPad.** A 记待办 control for
+  the Action button, Lock Screen and Control Center, also listed in Shortcuts.
+  It opens Doris straight on an empty page with the keyboard up, above
+  whatever Doris had open. It doesn't use the system's floating prompt, which
+  only offers Apple's keyboards. The draft is kept until saved or cancelled.
+  A long dictated paragraph gets its first sentence as the title and keeps the
+  full text as content. No due date unless one is picked. 设置 › 一键记待办
+  has the setup steps.
+
+---
+
 ## 1.16.0 — 2027-01-01
 
 macOS and iOS together, both 1.16.0 (Mac 55, iOS 56). New CloudKit record

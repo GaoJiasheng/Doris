@@ -52,6 +52,7 @@ final class DorisAppDelegate: NSObject, UIApplicationDelegate {
         // for the default pack / when its alternate icon isn't bundled).
         AppIconManager.applyCurrent()
         observeSavesForWidgetReload()
+        QuickCapturePresenter.shared.start()
         Task { @MainActor in
             // Single shared container — same one the SwiftUI scene sees,
             // configured with `.private(...)` CloudKit mirror inside

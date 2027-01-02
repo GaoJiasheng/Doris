@@ -108,11 +108,16 @@ struct QuickAddSheet: View {
             note.bodyMarkdown = NoteImageMarkup.line(ref)
         }
         try? ctx.save()
+        Self.announce(note, in: ctx)
+        dismiss()
+    }
+
+    /// What a new task needs once it is saved: its reminder, and the widgets.
+    static func announce(_ note: Note, in ctx: ModelContext) {
         if let date = note.dueDate {
             DueDateNotifier.schedule(noteID: note.id, title: note.title, dueDate: date, done: false)
         }
         _ = WidgetReloadCoordinator.reloadIfChanged(container: ctx.container)
-        dismiss()
     }
 
     /// "照片 10月12日 15:30" — for a photo saved without a title.

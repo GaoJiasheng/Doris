@@ -16,6 +16,7 @@ struct SettingsScreen: View {
             Form {
                 themeSection
                 languageSection
+                captureSection
                 syncSection
                 aboutSection
             }
@@ -68,6 +69,27 @@ struct SettingsScreen: View {
         } footer: {
             Text(L("Switch the interface between English and Chinese.",
                    "在英文和中文之间切换界面。"))
+                .foregroundStyle(.primary.opacity(0.5))
+        }
+        .listRowBackground(CyberPalette.listRowFill)
+    }
+
+    /// How to put 记待办 on the Action button. Only the user can do that, and
+    /// nothing in iOS points them to it.
+    private var captureSection: some View {
+        Section {
+            NavigationLink {
+                QuickCaptureGuide()
+            } label: {
+                Text(L("One-press to-do", "一键记待办"))
+                    .foregroundStyle(.primary)
+            }
+        } header: {
+            Text(L("Quick capture", "快速记录"))
+                .foregroundStyle(.primary.opacity(0.7))
+        } footer: {
+            Text(L("Put it on the Action button, Lock Screen or Control Center, and add a to-do from any app.",
+                   "放到操作按钮、锁屏或控制中心，在任何界面都能马上记一条。"))
                 .foregroundStyle(.primary.opacity(0.5))
         }
         .listRowBackground(CyberPalette.listRowFill)

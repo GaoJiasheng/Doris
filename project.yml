@@ -283,6 +283,9 @@ targets:
         excludes:
           - "Doris-iOS.entitlements"
           - "Resources/Info.plist"
+      # Also in DorisWidget-iOS: the system only opens the app for a control
+      # whose intent both have.
+      - path: apps/doris-ios/Shared
     resources:
       - path: apps/doris-ios/Doris-iOS/Resources/Assets.xcassets
     info:
@@ -408,6 +411,7 @@ targets:
     platform: iOS
     sources:
       - apps/doris-ios/DorisWidget-iOS
+      - apps/doris-ios/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gavin.doris.ios.widget
